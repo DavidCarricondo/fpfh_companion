@@ -1,8 +1,13 @@
-/** "p. 76" · "p. 70–71" · "p. 23, 94" */
+/** "p. 76" · "p. 70–72" · "p. 23, 94" · "p. 59–60, 94": las páginas seguidas se agrupan. */
 export function formatPages(page: number | number[]): string {
   if (!Array.isArray(page)) return `p. ${page}`
-  if (page.length === 2 && page[1]! - page[0]! === 1) return `p. ${page[0]}–${page[1]}`
-  return `p. ${page.join(', ')}`
+  const runs: [number, number][] = []
+  for (const p of page) {
+    const last = runs[runs.length - 1]
+    if (last && p === last[1] + 1) last[1] = p
+    else runs.push([p, p])
+  }
+  return `p. ${runs.map(([a, b]) => (a === b ? String(a) : `${a}–${b}`)).join(', ')}`
 }
 
 /** "41–45" o "7" */

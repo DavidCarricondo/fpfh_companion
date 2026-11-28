@@ -127,7 +127,7 @@ export function ChecklistView({ campaign, turn, phases, extraFlags = [] }: Props
             {done} de {total} pasos
           </p>
           <div className="h-2 min-w-24 flex-1 overflow-hidden rounded bg-slate-800" aria-hidden>
-            <div className="h-full bg-sky-600" style={{ width: total ? `${(100 * done) / total}%` : '0%' }} />
+            <div className="h-full bg-accent" style={{ width: total ? `${(100 * done) / total}%` : '0%' }} />
           </div>
           <label className="flex min-h-11 items-center gap-2 text-sm text-slate-400">
             <input
@@ -156,7 +156,7 @@ export function ChecklistView({ campaign, turn, phases, extraFlags = [] }: Props
                     aria-label={label}
                     onClick={() => setFlag({ campaignId: campaign.id, turn, flag, label, value: !on })}
                     className={`min-h-11 min-w-16 rounded-full px-3 text-sm font-medium ${
-                      on ? 'bg-sky-700 text-white' : 'bg-slate-800 text-slate-400'
+                      on ? 'bg-accent-strong text-white' : 'bg-slate-800 text-slate-400'
                     }`}
                   >
                     {on ? 'Sí' : 'No'}

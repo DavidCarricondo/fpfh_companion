@@ -8,7 +8,7 @@
  */
 import { progressKey, useAppStore, type AppState } from '../store/campaign'
 import type { Campaign, LogEntry, TurnProgress } from '../store/types'
-import { useUiStore, type UiPrefs } from '../store/ui'
+import { PREF_KEYS, useUiStore, type UiPrefs } from '../store/ui'
 import type { FpcDb } from './db'
 
 export interface Changes {
@@ -79,7 +79,7 @@ const UI_KEY = 'ui'
 
 export async function loadUiPrefs(db: FpcDb): Promise<Partial<UiPrefs>> {
   const row = await db.settings.get(UI_KEY)
-  return (row?.value as Partial<UiPrefs> | undefined) ?? {}
+  return row?.value && typeof row.value === 'object' ? (row.value as Partial<UiPrefs>) : {}
 }
 
 export interface Persistence {
@@ -109,8 +109,8 @@ export async function startPersistence(db: FpcDb, onError: (e: unknown) => void)
     if (!isEmpty(ch)) enqueue(() => writeChanges(db, ch))
   })
   const unsubUi = useUiStore.subscribe((next, prev) => {
-    if (next.inapplicable === prev.inapplicable && next.lastTable === prev.lastTable) return
-    const value: UiPrefs = { inapplicable: next.inapplicable, lastTable: next.lastTable }
+    if (PREF_KEYS.every((k) => next[k] === prev[k])) return
+    const value = Object.fromEntries(PREF_KEYS.map((k) => [k, next[k]])) as unknown as UiPrefs
     enqueue(() => db.settings.put({ key: UI_KEY, value }))
   })
   return {

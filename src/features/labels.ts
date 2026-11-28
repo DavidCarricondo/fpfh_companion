@@ -2,6 +2,7 @@
  * Etiquetas de la interfaz (español) para grupos de tablas, fases y pestañas del turno.
  */
 import type { StepPhase, TableGroup } from '../engine/types'
+import type { StorageStatus } from '../store/ui'
 
 export const GROUP_LABELS: Record<TableGroup, string> = {
   creation: 'Creación',
@@ -45,3 +46,11 @@ export const TURN_TABS: readonly TurnTab[] = [
   },
   { id: 'post', label: 'Post-batalla', phases: ['post-battle', 'end'] },
 ]
+
+export const STORAGE_TEXT: Record<StorageStatus, string> = {
+  unknown: 'Comprobando el almacenamiento…',
+  granted: 'Almacenamiento persistente concedido: el navegador no borrará los datos por falta de espacio.',
+  denied:
+    'El navegador no ha concedido almacenamiento persistente: podría borrar los datos si le falta espacio. Exporta copias a menudo.',
+  unsupported: 'Este navegador no permite pedir almacenamiento persistente. Exporta copias a menudo.',
+}

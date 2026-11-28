@@ -26,6 +26,8 @@ export interface Campaign {
   turn: number
   settings: CampaignSettings
   notes?: string
+  /** Archivada (F1.1): no aparece en la lista principal, pero se conserva entera. */
+  archived?: boolean
   /** Última copia de seguridad exportada (para el recordatorio de §11.2). Metadato: no va al diario. */
   lastBackup?: { turn: number; at: string }
 }

@@ -6,17 +6,10 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useAppStore } from '../../store/campaign'
 import type { Campaign, CampaignSettings, CrewSize, Difficulty } from '../../store/types'
-import { useUiStore, type StorageStatus } from '../../store/ui'
+import { useUiStore } from '../../store/ui'
+import { STORAGE_TEXT } from '../labels'
 import { exportBackup, needsBackup } from '../backup/exportBackup'
 import { ImportButton } from '../backup/ImportButton'
-
-const STORAGE_TEXT: Record<StorageStatus, string> = {
-  unknown: 'Comprobando el almacenamiento…',
-  granted: 'Almacenamiento persistente concedido: el navegador no borrará los datos por falta de espacio.',
-  denied:
-    'El navegador no ha concedido almacenamiento persistente: podría borrar los datos si le falta espacio. Exporta copias a menudo.',
-  unsupported: 'Este navegador no permite pedir almacenamiento persistente. Exporta copias a menudo.',
-}
 
 const DIFFICULTIES: { id: Difficulty; label: string }[] = [
   { id: 'easy', label: 'Easy' },
@@ -28,14 +21,17 @@ const DIFFICULTIES: { id: Difficulty; label: string }[] = [
 
 export function HomePage() {
   const campaigns = useAppStore((s) => s.campaigns)
-  const list = Object.values(campaigns).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+  const all = Object.values(campaigns).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+  const list = all.filter((c) => !c.archived)
+  const archived = all.filter((c) => c.archived)
+  const [showArchived, setShowArchived] = useState(false)
   return (
     <section className="mx-auto w-full max-w-2xl space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <h1 className="mr-auto text-2xl font-semibold">Campañas</h1>
         <ImportButton />
-        {list.length > 1 && (
-          <button type="button" className="btn-secondary" onClick={() => exportBackup(list.map((c) => c.id))}>
+        {all.length > 1 && (
+          <button type="button" className="btn-secondary" onClick={() => exportBackup(all.map((c) => c.id))}>
             Exportar todas
           </button>
         )}
@@ -50,6 +46,25 @@ export function HomePage() {
             <CampaignRow key={c.id} campaign={c} />
           ))}
         </ul>
+      )}
+      {archived.length > 0 && (
+        <div className="space-y-2">
+          <button
+            type="button"
+            className="btn-ghost -ml-3"
+            aria-expanded={showArchived}
+            onClick={() => setShowArchived((v) => !v)}
+          >
+            {showArchived ? '▾' : '▸'} Archivadas ({archived.length})
+          </button>
+          {showArchived && (
+            <ul className="divide-y divide-slate-800 rounded-lg border border-slate-800 opacity-80">
+              {archived.map((c) => (
+                <CampaignRow key={c.id} campaign={c} />
+              ))}
+            </ul>
+          )}
+        </div>
       )}
     </section>
   )
@@ -70,9 +85,10 @@ function StorageNote() {
 }
 
 function CampaignRow({ campaign: c }: { campaign: Campaign }) {
+  const setArchived = useAppStore((s) => s.setArchived)
   return (
-    <li className="flex flex-wrap items-center gap-2 px-4 py-3">
-      <div className="mr-auto">
+    <li className="space-y-2 px-4 py-3">
+      <div>
         <p className="font-medium">{c.name}</p>
         <p className="text-sm text-slate-400">
           Turno {c.turn} · {c.settings.crewSize} tripulantes ·{' '}
@@ -82,17 +98,25 @@ function CampaignRow({ campaign: c }: { campaign: Campaign }) {
           )}
         </p>
       </div>
-      <button type="button" className="btn-ghost" onClick={() => exportBackup([c.id])}>
-        Exportar
-      </button>
-      <Link to={`/c/${c.id}/create`} className="btn-ghost">
-        Creación
-      </Link>
-      <Link to={`/c/${c.id}/turn`} className="btn-primary">
-        Turno
-      </Link>
-      <RenameDialog campaign={c} />
-      <DeleteDialog campaign={c} />
+      <div className="-ml-3 flex flex-wrap items-center gap-1">
+        <Link to={`/c/${c.id}/turn`} className="btn-primary ml-3">
+          Turno
+        </Link>
+        <Link to={`/c/${c.id}/create`} className="btn-ghost">
+          Creación
+        </Link>
+        <Link to={`/c/${c.id}/log`} className="btn-ghost">
+          Diario
+        </Link>
+        <button type="button" className="btn-ghost" onClick={() => exportBackup([c.id])}>
+          Exportar
+        </button>
+        <RenameDialog campaign={c} />
+        <button type="button" className="btn-ghost" onClick={() => setArchived(c.id, !c.archived)}>
+          {c.archived ? 'Recuperar' : 'Archivar'}
+        </button>
+        <DeleteDialog campaign={c} />
+      </div>
     </li>
   )
 }

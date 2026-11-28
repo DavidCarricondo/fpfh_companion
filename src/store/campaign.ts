@@ -43,6 +43,11 @@ export interface ConfirmRollInput {
 export interface AppActions {
   createCampaign(input: { name: string; settings: CampaignSettings }): string
   renameCampaign(id: string, name: string): void
+  setArchived(id: string, archived: boolean): void
+  /** Notas libres de la campaña (F1.2). */
+  setCampaignNotes(id: string, notes: string): void
+  /** Borra todas las campañas (Ajustes → borrar datos). */
+  deleteAll(): void
   deleteCampaign(id: string): void
   setStepSlot(input: { campaignId: string; turn: number; step: StepDef; slot: number; value: boolean }): void
   setFlag(input: { campaignId: string; turn: number; flag: string; label: string; value: boolean }): void
@@ -150,6 +155,51 @@ export const useAppStore = create<AppStore>()(
           )
           c.name = name.trim()
           touch(s, id)
+        })
+      },
+
+      setArchived(id, archived) {
+        set((s) => {
+          const c = s.campaigns[id]
+          if (!c || Boolean(c.archived) === archived) return
+          if (archived) c.archived = true
+          else delete c.archived
+          s.log.push(
+            entry({
+              campaignId: id,
+              turn: c.turn,
+              kind: 'state-change',
+              text: archived ? 'Campaña archivada' : 'Campaña recuperada del archivo',
+            }),
+          )
+          touch(s, id)
+        })
+      },
+
+      setCampaignNotes(id, notes) {
+        set((s) => {
+          const c = s.campaigns[id]
+          const clean = notes.trim()
+          if (!c || (c.notes ?? '') === clean) return
+          if (clean) c.notes = clean
+          else delete c.notes
+          s.log.push(
+            entry({
+              campaignId: id,
+              turn: c.turn,
+              kind: 'state-change',
+              text: 'Notas de la campaña actualizadas',
+            }),
+          )
+          touch(s, id)
+        })
+      },
+
+      deleteAll() {
+        set((s) => {
+          s.campaigns = {}
+          s.progress = {}
+          s.log = []
         })
       },
 

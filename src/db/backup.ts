@@ -35,6 +35,7 @@ export const campaignSchema = z.object({
     battleEvents: z.boolean(),
   }),
   notes: z.string().optional(),
+  archived: z.boolean().optional(),
   lastBackup: z.object({ turn: z.number().int(), at: z.string() }).optional(),
 })
 

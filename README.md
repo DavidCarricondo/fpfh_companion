@@ -22,12 +22,23 @@ npm run coverage          # tests con cobertura del motor (umbral 95 %)
 npm run e2e               # Playwright (tablet 1180×820); requiere `npx playwright install chromium`
 ```
 
+## Build y despliegue
+
+```sh
+npm run build             # dist/ (PWA con service worker)
+npm run build:single      # dist-single/index.html: un solo archivo, sin servidor (emergencias)
+npm run icons             # regenera los PNG de la PWA en public/
+```
+
+Cloudflare Pages + Access, instalación en la tablet y archivo único: [docs/DEPLOY.md](docs/DEPLOY.md).
+
 ## Estado
 
-| Hito                     | Estado                                                                                |
-| ------------------------ | ------------------------------------------------------------------------------------- |
-| M0 Andamiaje             | Hecho (falta conectar el despliegue: Cloudflare Pages + Access)                       |
-| M1 Motor y esquemas      | Hecho: `dice.ts`, `lookup.ts`, esquemas Zod, `validate:content`, tablas piloto        |
-| M2 Contenido             | Hecho: 69 tablas verificadas, 102 pasos, 55 términos de glosario                      |
-| M3 Interfaz              | Hecho: guía + panel de tabla + encadenado + biblioteca + glosario                     |
-| M4 Diario y persistencia | Hecho: Dexie con autoguardado, Nuevo turno, copias JSON (exportar/importar), Markdown |
+| Hito                     | Estado                                                                                                                                                       |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| M0 Andamiaje             | Hecho                                                                                                                                                        |
+| M1 Motor y esquemas      | Hecho: `dice.ts`, `lookup.ts`, esquemas Zod, `validate:content`, tablas piloto                                                                               |
+| M2 Contenido             | Hecho: 69 tablas verificadas, 102 pasos, 55 términos de glosario                                                                                             |
+| M3 Interfaz              | Hecho: guía + panel de tabla + encadenado + biblioteca + glosario                                                                                            |
+| M4 Diario y persistencia | Hecho: Dexie con autoguardado, Nuevo turno, copias JSON (exportar/importar), Markdown                                                                        |
+| M5 Pulido                | Hecho: Ajustes (tema claro, letra grande, pantalla encendida), offline, iconos, archivo único, despliegue preparado (falta conectar la cuenta de Cloudflare) |
