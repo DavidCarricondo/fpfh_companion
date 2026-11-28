@@ -76,7 +76,9 @@ export function StepItem({
                   aria-label={`${step.title} ${i + 1}`}
                   onClick={() => onToggle(i, !checked[i])}
                   className={`size-11 rounded-md border font-mono text-sm ${
-                    checked[i] ? 'border-sky-500 bg-sky-700 text-white' : 'border-slate-600 text-slate-400'
+                    checked[i]
+                      ? 'border-sky-500 bg-accent-strong text-white'
+                      : 'border-slate-600 text-slate-400'
                   }`}
                 >
                   {checked[i] ? '✓' : i + 1}

@@ -2,6 +2,7 @@ import type { RouteObject } from 'react-router'
 import { CreationPage, LogPage, TurnPage } from '../features/campaign/CampaignPages'
 import { HomePage } from '../features/campaign/HomePage'
 import { GlossaryPage } from '../features/glossary/GlossaryPage'
+import { SettingsPage } from '../features/settings/SettingsPage'
 import { TablesPage } from '../features/tables/TablesPage'
 import { Layout } from './Layout'
 import { NotFoundPage } from './NotFoundPage'
@@ -17,6 +18,7 @@ export const routes: RouteObject[] = [
       { path: '/c/:id/log', element: <LogPage /> },
       { path: '/tables', element: <TablesPage /> },
       { path: '/glossary', element: <GlossaryPage /> },
+      { path: '/settings', element: <SettingsPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

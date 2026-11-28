@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:single": "tsc -b && vite build --mode single",
     "preview": "vite preview",
     "lint": "oxlint && prettier --check .",
     "format": "prettier --write .",
@@ -15,7 +16,8 @@
     "coverage": "vitest run --coverage",
     "e2e": "playwright test",
     "validate:content": "tsx scripts/validate-content.ts",
-    "check": "npm run lint && npm run typecheck && npm run validate:content && npm test"
+    "check": "npm run lint && npm run typecheck && npm run validate:content && npm test",
+    "icons": "tsx scripts/generate-icons.ts"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.3.1",

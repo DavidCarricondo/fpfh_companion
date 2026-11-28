@@ -17,7 +17,7 @@ import { NewTurnDialog } from './NewTurnDialog'
 
 const sub = ({ isActive }: { isActive: boolean }) =>
   `inline-flex min-h-11 items-center rounded-md px-3 text-sm ${
-    isActive ? 'bg-slate-800 text-white' : 'text-slate-400 hover:bg-slate-900'
+    isActive ? 'bg-slate-800 text-slate-50' : 'text-slate-400 hover:bg-slate-900'
   }`
 
 function CampaignShell({
@@ -106,7 +106,7 @@ export function TurnPage() {
               <Tabs.Trigger
                 key={t.id}
                 value={t.id}
-                className="min-h-11 border-b-2 border-transparent px-4 font-medium text-slate-400 data-[state=active]:border-sky-500 data-[state=active]:text-white"
+                className="min-h-11 border-b-2 border-transparent px-4 font-medium text-slate-400 data-[state=active]:border-sky-500 data-[state=active]:text-slate-50"
               >
                 <TabLabel campaign={c} tab={t} />
               </Tabs.Trigger>
@@ -169,7 +169,27 @@ function LogView({ campaign }: { campaign: Campaign }) {
           Añadir nota
         </button>
       </form>
+      <CampaignNotes campaign={campaign} />
       <LogList campaignId={campaign.id} />
     </div>
+  )
+}
+
+/** Notas libres de la campaña (F1.2). Se guardan al salir del campo. */
+function CampaignNotes({ campaign }: { campaign: Campaign }) {
+  const setCampaignNotes = useAppStore((s) => s.setCampaignNotes)
+  const [text, setText] = useState(campaign.notes ?? '')
+  return (
+    <label className="block space-y-1">
+      <span className="text-sm text-slate-400">Notas de la campaña</span>
+      <textarea
+        value={text}
+        rows={3}
+        placeholder="Deudas, pistas, cosas que recordar…"
+        onChange={(e) => setText(e.target.value)}
+        onBlur={() => setCampaignNotes(campaign.id, text)}
+        className="field block w-full py-2"
+      />
+    </label>
   )
 }

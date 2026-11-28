@@ -262,4 +262,30 @@ describe('store de campaña', () => {
     st().hydrate({ campaigns: {}, progress: {}, log: [e('02'), e('01')] })
     expect(st().log.map((x) => x.id)).toEqual(['01', '02'])
   })
+
+  it('archivar, notas de campaña y borrar todo', () => {
+    const id = st().createCampaign({ name: 'A', settings })
+    st().setArchived(id, true)
+    st().setArchived(id, true)
+    expect(st().campaigns[id]!.archived).toBe(true)
+    st().setArchived(id, false)
+    expect(st().campaigns[id]!.archived).toBeUndefined()
+    st().setCampaignNotes(id, '  Twitch debe 3 créditos ')
+    st().setCampaignNotes(id, 'Twitch debe 3 créditos')
+    expect(st().campaigns[id]!.notes).toBe('Twitch debe 3 créditos')
+    st().setCampaignNotes(id, '')
+    expect(st().campaigns[id]!.notes).toBeUndefined()
+    expect(
+      st()
+        .log.map((e) => e.text)
+        .slice(1),
+    ).toEqual([
+      'Campaña archivada',
+      'Campaña recuperada del archivo',
+      'Notas de la campaña actualizadas',
+      'Notas de la campaña actualizadas',
+    ])
+    st().deleteAll()
+    expect(st()).toMatchObject({ campaigns: {}, progress: {}, log: [] })
+  })
 })
