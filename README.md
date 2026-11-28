@@ -24,9 +24,10 @@ npm run e2e               # Playwright (tablet 1180×820); requiere `npx playwri
 
 ## Estado
 
-| Hito                | Estado                                                                         |
-| ------------------- | ------------------------------------------------------------------------------ |
-| M0 Andamiaje        | Hecho (falta conectar el despliegue: Cloudflare Pages + Access)                |
-| M1 Motor y esquemas | Hecho: `dice.ts`, `lookup.ts`, esquemas Zod, `validate:content`, tablas piloto |
-| M2 Contenido        | Hecho: 69 tablas verificadas, 102 pasos, 55 términos de glosario               |
-| M3 Interfaz         | Hecho: guía + panel de tabla + encadenado + biblioteca + glosario, en memoria  |
+| Hito                     | Estado                                                                                |
+| ------------------------ | ------------------------------------------------------------------------------------- |
+| M0 Andamiaje             | Hecho (falta conectar el despliegue: Cloudflare Pages + Access)                       |
+| M1 Motor y esquemas      | Hecho: `dice.ts`, `lookup.ts`, esquemas Zod, `validate:content`, tablas piloto        |
+| M2 Contenido             | Hecho: 69 tablas verificadas, 102 pasos, 55 términos de glosario                      |
+| M3 Interfaz              | Hecho: guía + panel de tabla + encadenado + biblioteca + glosario                     |
+| M4 Diario y persistencia | Hecho: Dexie con autoguardado, Nuevo turno, copias JSON (exportar/importar), Markdown |

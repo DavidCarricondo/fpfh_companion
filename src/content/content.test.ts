@@ -81,3 +81,12 @@ describe('contenido', () => {
     expect(res.match.row.fields?.sickBay).toBe('1D3+1')
   })
 })
+
+describe('contentVersion', () => {
+  it('es una huella hexadecimal estable', async () => {
+    const { contentVersion, fnv1a } = await import('./index')
+    expect(contentVersion).toMatch(/^[0-9a-f]{8}$/)
+    expect(fnv1a('')).toBe('811c9dc5')
+    expect(fnv1a('a')).toBe('e40c292c')
+  })
+})

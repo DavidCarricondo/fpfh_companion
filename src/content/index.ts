@@ -34,3 +34,21 @@ export const steps: readonly StepDef[] = Object.values(stepModules).flatMap(
 export const glossary: readonly GlossaryTerm[] = Object.values(glossaryModules).flatMap(
   (data) => glossaryFileSchema.parse(data).terms,
 )
+
+/** FNV-1a de 32 bits en hexadecimal: huella corta y estable de un texto. */
+export function fnv1a(text: string): string {
+  let h = 0x811c9dc5
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i)
+    h = Math.imul(h, 0x01000193)
+  }
+  return (h >>> 0).toString(16).padStart(8, '0')
+}
+
+/**
+ * Versión del contenido (spec §11.2): cambia si cambia cualquier tabla. Se guarda en cada tirada
+ * del diario para saber con qué transcripción se resolvió.
+ */
+export const contentVersion: string = fnv1a(
+  JSON.stringify([...tables].sort((a, b) => a.id.localeCompare(b.id))),
+)

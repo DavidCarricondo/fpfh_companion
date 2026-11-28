@@ -12,6 +12,7 @@ Nov 27, 2026 · @David
 > - **Ciclos:** se rechazan solo los bucles _forzosos_ (tablas desde las que ninguna fila termina la cadena). "Roll again on this table" en una fila concreta es válido (§12.1).
 > - **Flags de los pasos (v1, los marca el jugador):** `battle-events`, `commercial-passage`, `damaged-items`, `elite-ranks`, `every-third-turn`, `fled-invasion`, `has-rivals`, `held-the-field`, `hull-damaged`, `invaded`, `invasion-battle`, `invasion-threat`, `job-offer`, `patron-job`, `quest-active`, `quest-battle`, `rival-battle`, `ship-debt`, `sick-bay`, `starting-patrons`, `starting-rivals`, `story-track`, `tracking-invasions`, `traveling`, `victory-condition`. Los pasos de la guía rápida se agrupan en `creation.json`, `campaign-turn.json` (inicio, viaje, mundo, post-batalla y cierre) y `battle.json`; las páginas siguen la numeración impresa del libro.
 > - **M3 (interfaz, en memoria):** el estado vive en un store de Zustand sin persistencia (Dexie llega en M4); la creación se guarda como turno 0. Las pestañas del turno son Viaje · Mundo · Batalla (`battle-setup` + `battle`) · Post-batalla (`post-battle` + `end`). Los flags `every-third-turn`, `story-track`, `battle-events` y `victory-condition` se derivan del turno y de los ajustes; el resto se pregunta al inicio de la pestaña, y cambiar uno queda en el diario como `state-change`. La pestaña Batalla pregunta además `patron-job` y `quest-battle` para preseleccionar la columna de las tablas multicolumna. Pasos `per-casualty`: tantas casillas como el tamaño de tripulación; cuentan como hechos con una marcada. `LogEntry` añade `roll.natural`, `parentId` (tirada encadenada), `checkedSlot` (casilla que marcó, para deshacer) y `phase` opcional (tiradas desde la biblioteca); deshacer una tirada deshace también sus encadenadas. La exportación del diario a Markdown (F1.20) se adelanta a M3: es una crónica con tiradas, notas y batallas (las encadenadas como sub-viñetas), sin pasos marcados, respuestas a las preguntas de fase ni entradas deshechas; tiradas sin fase van en «Otros».
+> - **M4 (persistencia):** el store de Zustand sigue siendo la fuente de verdad en memoria; `src/db/persist.ts` lo hidrata desde Dexie al arrancar y, tras cada acción, guarda lo que cambió (diff por referencia gracias a immer) en **una sola transacción** sobre `campaigns`, `turnProgress` y `log`. Las preferencias de interfaz (atenuar u ocultar, última tabla por paso) van en `settings` con la clave `ui`. Los ids son ULID monótonos: ordenar el diario por id es ordenarlo por creación. Cada tirada guarda `contentVersion` (FNV-1a del contenido). **Nuevo turno** escribe `Empieza el turno N` con `revert` y se puede deshacer mientras sea el último; conserva los flags de campaña (`damaged-items`, `has-rivals`, `hull-damaged`, `invaded`, `quest-active`, `ship-debt`, `sick-bay`, `tracking-invasions`) y reinicia el resto. **Copias:** una campaña usa el formato de §11.2; varias, `{ app, schemaVersion, exportedAt, campaigns: [{ campaign, turnProgress, log, battles }] }`. `Campaign.lastBackup` (turno y fecha de la última copia) es un metadato y no se anota en el diario; el recordatorio salta cuando `turno − turno de la última copia ≥ 5` (sin copia, cuenta desde 0). Importar como copia genera ids nuevos para la campaña y el diario y añade "(copia)" al nombre.
 
 ## 1. Resumen, objetivos y principios
 
@@ -212,7 +213,7 @@ Las condiciones en v1 son _flags_ que el jugador marca (“¿Has viajado este tu
 
 ```ts
 interface LogEntry {
-  id: string // ulid
+  id: string // ULID monótono: ordenable por creación
   campaignId: string
   turn: number
   phase?: StepDef['phase'] // sin fase: tirada anotada desde la biblioteca
@@ -231,6 +232,8 @@ interface LogEntry {
   }
   parentId?: string // tirada encadenada: entrada de la que cuelga
   checkedSlot?: { stepId: string; slot: number } // casilla marcada por esta entrada
+  contentVersion?: string // versión del contenido con que se resolvió la tirada
+  revert?: { type: 'turn'; from: number } // Nuevo turno: deshacer vuelve al turno anterior
   text: string // línea legible: 'Injury Table (D100=48): Serious injury — Twitch, 1D3+1 turns'
   note?: string // texto libre del jugador
   patch?: StatePatch // (v2) cambio aplicado, para deshacer

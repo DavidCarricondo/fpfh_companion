@@ -1,11 +1,22 @@
 /**
- * Inicio: lista de campañas, crear, renombrar y borrar (F1.1, F1.2). Importar copia llega en M4.
+ * Inicio: lista de campañas, crear, renombrar, borrar, importar y exportar copias (F1.1, F1.2, §11.2).
  */
 import * as Dialog from '@radix-ui/react-dialog'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useAppStore } from '../../store/campaign'
 import type { Campaign, CampaignSettings, CrewSize, Difficulty } from '../../store/types'
+import { useUiStore, type StorageStatus } from '../../store/ui'
+import { exportBackup, needsBackup } from '../backup/exportBackup'
+import { ImportButton } from '../backup/ImportButton'
+
+const STORAGE_TEXT: Record<StorageStatus, string> = {
+  unknown: 'Comprobando el almacenamiento…',
+  granted: 'Almacenamiento persistente concedido: el navegador no borrará los datos por falta de espacio.',
+  denied:
+    'El navegador no ha concedido almacenamiento persistente: podría borrar los datos si le falta espacio. Exporta copias a menudo.',
+  unsupported: 'Este navegador no permite pedir almacenamiento persistente. Exporta copias a menudo.',
+}
 
 const DIFFICULTIES: { id: Difficulty; label: string }[] = [
   { id: 'easy', label: 'Easy' },
@@ -20,13 +31,17 @@ export function HomePage() {
   const list = Object.values(campaigns).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
   return (
     <section className="mx-auto w-full max-w-2xl space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">Campañas</h1>
+      <div className="flex flex-wrap items-center gap-2">
+        <h1 className="mr-auto text-2xl font-semibold">Campañas</h1>
+        <ImportButton />
+        {list.length > 1 && (
+          <button type="button" className="btn-secondary" onClick={() => exportBackup(list.map((c) => c.id))}>
+            Exportar todas
+          </button>
+        )}
         <NewCampaignDialog />
       </div>
-      <p className="rounded-lg border border-amber-900 bg-amber-950/40 px-3 py-2 text-sm text-amber-200">
-        Versión en memoria: las campañas se pierden al recargar. El guardado llega en M4.
-      </p>
+      <StorageNote />
       {list.length === 0 ? (
         <p className="text-slate-400">Aún no hay campañas.</p>
       ) : (
@@ -40,6 +55,20 @@ export function HomePage() {
   )
 }
 
+function StorageNote() {
+  const storage = useUiStore((s) => s.storage)
+  const warn = storage === 'denied' || storage === 'unsupported'
+  return (
+    <p
+      className={`rounded-lg border px-3 py-2 text-sm ${
+        warn ? 'border-amber-900 bg-amber-950/40 text-amber-200' : 'border-slate-800 text-slate-400'
+      }`}
+    >
+      Las campañas se guardan en este dispositivo. {STORAGE_TEXT[storage]}
+    </p>
+  )
+}
+
 function CampaignRow({ campaign: c }: { campaign: Campaign }) {
   return (
     <li className="flex flex-wrap items-center gap-2 px-4 py-3">
@@ -48,8 +77,14 @@ function CampaignRow({ campaign: c }: { campaign: Campaign }) {
         <p className="text-sm text-slate-400">
           Turno {c.turn} · {c.settings.crewSize} tripulantes ·{' '}
           {DIFFICULTIES.find((d) => d.id === c.settings.difficulty)?.label}
+          {needsBackup(c.turn, c.lastBackup?.turn) && (
+            <span className="text-amber-300"> · sin copia reciente</span>
+          )}
         </p>
       </div>
+      <button type="button" className="btn-ghost" onClick={() => exportBackup([c.id])}>
+        Exportar
+      </button>
       <Link to={`/c/${c.id}/create`} className="btn-ghost">
         Creación
       </Link>
@@ -246,6 +281,9 @@ function DeleteDialog({ campaign }: { campaign: Campaign }) {
           Se borrarán la campaña, su progreso y su diario. Escribe <strong>{campaign.name}</strong> para
           confirmar.
         </p>
+        <button type="button" className="btn-secondary" onClick={() => exportBackup([campaign.id])}>
+          Exportar copia antes de borrar
+        </button>
         <input
           aria-label="Nombre de la campaña"
           value={confirm}

@@ -1,0 +1,93 @@
+import { describe, expect, it } from 'vitest'
+import { createUlid } from '../lib/ulid'
+import {
+  backupFileName,
+  BackupError,
+  buildBackup,
+  duplicateCampaign,
+  migrate,
+  parseBackup,
+  SCHEMA_VERSION,
+} from './backup'
+import fixtureV1 from './fixtures/backup-v1.json'
+
+const v1 = JSON.stringify(fixtureV1)
+
+describe('copias de seguridad', () => {
+  it('fixture de la versión 1: migra a la actual y valida', () => {
+    const [data] = parseBackup(v1)
+    expect(data!.campaign).toMatchObject({ name: 'Nova Rest', turn: 2 })
+    expect(data!.turnProgress).toHaveLength(3)
+    expect(data!.log).toHaveLength(4)
+    expect(SCHEMA_VERSION).toBe(1)
+  })
+
+  it('ida y vuelta: buildBackup → parseBackup, de una y de varias campañas', () => {
+    const [data] = parseBackup(v1)
+    const one = buildBackup([data!], '2026-11-28T00:00:00.000Z')
+    expect(JSON.parse(one)).toMatchObject({
+      app: 'fpc',
+      schemaVersion: 1,
+      campaign: { id: data!.campaign.id },
+    })
+    expect(parseBackup(one)).toEqual([data])
+
+    const other = {
+      ...data!,
+      campaign: { ...data!.campaign, id: 'B', name: 'Otra' },
+      turnProgress: [],
+      log: [],
+    }
+    const many = buildBackup([data!, other], '2026-11-28T00:00:00.000Z')
+    expect(JSON.parse(many).campaigns).toHaveLength(2)
+    expect(parseBackup(many).map((d) => d.campaign.id)).toEqual([data!.campaign.id, 'B'])
+  })
+
+  it('errores legibles', () => {
+    expect(() => parseBackup('no json')).toThrow('no es JSON')
+    expect(() => parseBackup('{"app":"otra"}')).toThrow('no es una copia')
+    expect(() => parseBackup('{"app":"fpc"}')).toThrow('no indica su versión')
+    expect(() => parseBackup(JSON.stringify({ ...fixtureV1, schemaVersion: 99 }))).toThrow('más nueva')
+    expect(() => parseBackup(JSON.stringify({ ...fixtureV1, schemaVersion: 0 }))).toThrow(
+      'No se puede migrar',
+    )
+    expect(() =>
+      parseBackup(JSON.stringify({ ...fixtureV1, campaign: { ...fixtureV1.campaign, turn: -1 } })),
+    ).toThrow(/campaign\.turn/)
+    const mixed = { ...fixtureV1, log: [{ ...fixtureV1.log[0], campaignId: 'otra' }] }
+    expect(() => parseBackup(JSON.stringify(mixed))).toThrow('mezcla datos')
+    expect(() => parseBackup('[]')).toThrow(BackupError)
+  })
+
+  it('migrate aplica cada salto en orden y sube schemaVersion', () => {
+    const steps = {
+      1: (r: Record<string, unknown>) => ({ ...r, a: 1 }),
+      2: (r: Record<string, unknown>) => ({ ...r, b: (r.a as number) + 1 }),
+    }
+    expect(migrate({ schemaVersion: 1 }, steps, 3)).toEqual({ schemaVersion: 3, a: 1, b: 2 })
+    expect(migrate({ schemaVersion: 3 }, steps, 3)).toEqual({ schemaVersion: 3 })
+  })
+
+  it('duplicar: ids nuevos, encadenado y orden conservados, sin marca de copia', () => {
+    const [data] = parseBackup(v1)
+    const withBackup = { ...data!, campaign: { ...data!.campaign, lastBackup: { turn: 2, at: 'x' } } }
+    let t = 2_000_000_000_000
+    const newId = createUlid({ now: () => t++, random: () => Array(16).fill(0) as number[] })
+    const dup = duplicateCampaign(withBackup, newId, 'Nova Rest (copia)')
+    expect(dup.campaign.id).not.toBe(data!.campaign.id)
+    expect(dup.campaign.name).toBe('Nova Rest (copia)')
+    expect(dup.campaign.lastBackup).toBeUndefined()
+    expect(dup.turnProgress.every((p) => p.campaignId === dup.campaign.id)).toBe(true)
+    expect(dup.log.every((e) => e.campaignId === dup.campaign.id)).toBe(true)
+    expect(dup.log[2]!.parentId).toBe(dup.log[1]!.id)
+    expect(dup.log.map((e) => e.text)).toEqual(data!.log.map((e) => e.text))
+    expect([...dup.log].sort((a, b) => (a.id < b.id ? -1 : 1))).toEqual(dup.log)
+  })
+
+  it('nombre de archivo', () => {
+    const [data] = parseBackup(v1)
+    const d = new Date(2026, 10, 28)
+    expect(backupFileName([data!], d)).toBe('fpc-backup-nova-rest-2026-11-28.json')
+    expect(backupFileName([data!, data!], d)).toBe('fpc-backup-todas-2026-11-28.json')
+  })
+})

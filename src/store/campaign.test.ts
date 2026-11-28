@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { multi, simple } from '../engine/fixtures'
 import { resolveRoll } from '../engine/lookup'
 import type { StepDef } from '../engine/types'
-import { progressKey, resetAppStore, useAppStore } from './campaign'
+import { canUndo, progressKey, resetAppStore, useAppStore } from './campaign'
 import type { CampaignSettings } from './types'
 
 const settings: CampaignSettings = {
@@ -161,5 +161,105 @@ describe('store de campaña', () => {
     expect(st().log.find((e) => e.id === n)!.note).toBe('extra')
     st().setEntryNote(n, '  ')
     expect(st().log.find((e) => e.id === n)!.note).toBeUndefined()
+  })
+
+  it('las tiradas guardan la versión del contenido', () => {
+    const id = st().createCampaign({ name: 'A', settings })
+    const e = st().confirmRoll({
+      campaignId: id,
+      turn: 1,
+      table: simple,
+      resolution: resolveRoll(simple, { natural: 1 }),
+      source: 'manual',
+    })
+    expect(st().log.find((x) => x.id === e)!.contentVersion).toMatch(/^[0-9a-f]{8}$/)
+  })
+
+  it('nuevo turno: sube el contador, arrastra flags de campaña y se puede deshacer', () => {
+    const id = st().createCampaign({ name: 'A', settings })
+    st().setFlag({ campaignId: id, turn: 1, flag: 'has-rivals', label: 'R', value: true })
+    st().setFlag({ campaignId: id, turn: 1, flag: 'traveling', label: 'V', value: true })
+    const e1 = st().newTurn(id)!
+    expect(st().campaigns[id]!.turn).toBe(2)
+    expect(progress(id, 2).flags).toEqual({ 'has-rivals': true })
+    expect(st().log.find((e) => e.id === e1)).toMatchObject({ turn: 2, text: 'Empieza el turno 2' })
+
+    const e2 = st().newTurn(id)!
+    // Solo se puede deshacer el último cambio de turno.
+    expect(
+      canUndo(
+        st(),
+        st().log.find((e) => e.id === e1)!,
+      ),
+    ).toBe(false)
+    st().undoEntry(e1)
+    expect(st().campaigns[id]!.turn).toBe(3)
+    expect(st().log.find((e) => e.id === e1)!.undone).toBeFalsy()
+    st().undoEntry(e2)
+    expect(st().campaigns[id]!.turn).toBe(2)
+    expect(
+      canUndo(
+        st(),
+        st().log.find((e) => e.id === e1)!,
+      ),
+    ).toBe(true)
+    expect(st().newTurn('nope')).toBeUndefined()
+  })
+
+  it('canUndo según el tipo de entrada', () => {
+    const id = st().createCampaign({ name: 'A', settings })
+    const created = st().log[0]!
+    expect(canUndo(st(), created)).toBe(false)
+    const n = st().addNote({ campaignId: id, turn: 1, text: 'x' })
+    expect(
+      canUndo(
+        st(),
+        st().log.find((e) => e.id === n)!,
+      ),
+    ).toBe(true)
+    st().undoEntry(n)
+    expect(
+      canUndo(
+        st(),
+        st().log.find((e) => e.id === n)!,
+      ),
+    ).toBe(false)
+  })
+
+  it('recordBackup anota turno y fecha sin escribir en el diario', () => {
+    const id = st().createCampaign({ name: 'A', settings })
+    const before = st().log.length
+    st().recordBackup([id, 'nope'])
+    expect(st().campaigns[id]!.lastBackup).toMatchObject({ turn: 1 })
+    expect(st().log).toHaveLength(before)
+  })
+
+  it('importar: añadir, sustituir y rechazar si el id ya existe', () => {
+    const id = st().createCampaign({ name: 'A', settings })
+    st().addNote({ campaignId: id, turn: 1, text: 'antes' })
+    const data = {
+      campaign: { ...st().campaigns[id]!, name: 'Importada', turn: 4 },
+      turnProgress: [{ campaignId: id, turn: 4, checked: {}, flags: { invaded: true } }],
+      log: [st().log[0]!],
+    }
+    expect(() => st().importCampaign(data, 'add')).toThrow('Ya existe')
+    st().importCampaign(data, 'replace')
+    expect(st().campaigns[id]).toMatchObject({ name: 'Importada', turn: 4 })
+    expect(st().progress[progressKey(id, 1)]).toBeUndefined()
+    expect(progress(id, 4).flags).toEqual({ invaded: true })
+    expect(st().log.map((e) => e.text)).toEqual([
+      'Campaña creada: A',
+      'Campaña importada de una copia (sustituye a la anterior)',
+    ])
+
+    st().deleteCampaign(id)
+    st().importCampaign(data, 'add')
+    expect(st().log.at(-1)!.text).toBe('Campaña importada de una copia')
+  })
+
+  it('hydrate ordena el diario por id', () => {
+    const e = (id: string) => ({ id, campaignId: 'c', turn: 1, at: '', kind: 'note' as const, text: id })
+    st().hydrate({ campaigns: {}, progress: {}, log: [e('02'), e('01')] })
+    expect(st().log.map((x) => x.id)).toEqual(['01', '02'])
   })
 })
