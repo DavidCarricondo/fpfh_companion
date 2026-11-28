@@ -1,0 +1,84 @@
+{
+  "app": "fpc",
+  "schemaVersion": 1,
+  "exportedAt": "2026-11-28T10:00:00.000Z",
+  "campaign": {
+    "id": "01JDXK0000000000000000CAMP",
+    "name": "Nova Rest",
+    "createdAt": "2026-11-20T18:00:00.000Z",
+    "updatedAt": "2026-11-27T21:00:00.000Z",
+    "schemaVersion": 1,
+    "turn": 2,
+    "settings": { "crewSize": 6, "difficulty": "normal", "storyTrack": false, "battleEvents": true }
+  },
+  "turnProgress": [
+    { "campaignId": "01JDXK0000000000000000CAMP", "turn": 0, "checked": {}, "flags": {} },
+    {
+      "campaignId": "01JDXK0000000000000000CAMP",
+      "turn": 1,
+      "checked": { "post.loot": [true] },
+      "flags": { "has-rivals": true }
+    },
+    { "campaignId": "01JDXK0000000000000000CAMP", "turn": 2, "checked": {}, "flags": { "has-rivals": true } }
+  ],
+  "log": [
+    {
+      "id": "01JDXK0000000000000000E001",
+      "campaignId": "01JDXK0000000000000000CAMP",
+      "turn": 0,
+      "phase": "creation",
+      "at": "2026-11-20T18:00:00.000Z",
+      "kind": "state-change",
+      "text": "Campaña creada: Nova Rest"
+    },
+    {
+      "id": "01JDXK0000000000000000E002",
+      "campaignId": "01JDXK0000000000000000CAMP",
+      "turn": 1,
+      "phase": "post-battle",
+      "stepId": "post.loot",
+      "at": "2026-11-27T20:00:00.000Z",
+      "kind": "roll",
+      "roll": {
+        "tableId": "loot",
+        "dice": [],
+        "natural": 10,
+        "total": 10,
+        "rowIndex": 0,
+        "source": "manual"
+      },
+      "text": "Loot Table (D100=10): Weapon",
+      "checkedSlot": { "stepId": "post.loot", "slot": 0 },
+      "contentVersion": "deadbeef"
+    },
+    {
+      "id": "01JDXK0000000000000000E003",
+      "campaignId": "01JDXK0000000000000000CAMP",
+      "turn": 1,
+      "phase": "post-battle",
+      "at": "2026-11-27T20:01:00.000Z",
+      "kind": "roll",
+      "roll": {
+        "tableId": "loot-weapon-category",
+        "dice": [],
+        "natural": 20,
+        "total": 20,
+        "rowIndex": 0,
+        "source": "auto"
+      },
+      "text": "Weapon Category Subtable (D100=20): Slug Weapons",
+      "note": "Para Twitch",
+      "parentId": "01JDXK0000000000000000E002"
+    },
+    {
+      "id": "01JDXK0000000000000000E004",
+      "campaignId": "01JDXK0000000000000000CAMP",
+      "turn": 2,
+      "at": "2026-11-27T21:00:00.000Z",
+      "kind": "state-change",
+      "text": "Empieza el turno 2",
+      "revert": { "type": "turn", "from": 1 }
+    }
+  ],
+  "battles": []
+}

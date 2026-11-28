@@ -1,12 +1,10 @@
 /**
- * Diario agrupado por turno y fase (F1.18, F1.19). Exportar llega en M4.
+ * Diario agrupado por turno y fase (F1.18, F1.19).
  */
 import { useState } from 'react'
-import { useAppStore } from '../../store/campaign'
+import { canUndo, useAppStore } from '../../store/campaign'
 import { CREATION_TURN, type LogEntry } from '../../store/types'
 import { PHASE_LABELS } from '../labels'
-
-const UNDOABLE: ReadonlySet<LogEntry['kind']> = new Set(['roll', 'step-done', 'note'])
 
 interface Group {
   turn: number
@@ -59,6 +57,7 @@ export function LogList({ campaignId, newestFirst = false, compact = false }: Pr
 
 function LogItem({ entry: e, compact }: { entry: LogEntry; compact: boolean }) {
   const undoEntry = useAppStore((s) => s.undoEntry)
+  const undoable = useAppStore((s) => canUndo(s, e))
   const setEntryNote = useAppStore((s) => s.setEntryNote)
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(e.note ?? '')
@@ -87,7 +86,7 @@ function LogItem({ entry: e, compact }: { entry: LogEntry; compact: boolean }) {
                 Nota
               </button>
             )}
-            {UNDOABLE.has(e.kind) && (
+            {undoable && (
               <button
                 type="button"
                 className="btn-ghost min-h-9 px-2 text-xs"

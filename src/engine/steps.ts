@@ -153,3 +153,24 @@ export function suggestColumn(columnIds: readonly string[], ctx: ColumnContext):
   prefs.push('opportunity', 'opportunity-patron')
   return prefs.find(has) ?? columnIds[0]
 }
+
+/**
+ * Flags que describen la situación de la campaña y no solo el turno: al empezar un turno nuevo
+ * se conservan (el jugador puede cambiarlos). El resto (viajar, tipo de batalla…) vuelve a "no".
+ */
+export const CARRY_OVER_FLAGS: readonly string[] = [
+  'damaged-items',
+  'has-rivals',
+  'hull-damaged',
+  'invaded',
+  'quest-active',
+  'ship-debt',
+  'sick-bay',
+  'tracking-invasions',
+]
+
+export function carryOverFlags(flags: Flags): Record<string, boolean> {
+  const out: Record<string, boolean> = {}
+  for (const f of CARRY_OVER_FLAGS) if (flags[f]) out[f] = true
+  return out
+}

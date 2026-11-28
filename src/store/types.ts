@@ -1,5 +1,5 @@
 /**
- * Tipos del estado de v1 (spec §5.3, §8.1 F1.2 y §11.1). En M4 se persisten con Dexie.
+ * Tipos del estado de v1 (spec §5.3, §8.1 F1.2 y §11.1). Se persisten con Dexie (src/db).
  */
 import type { Modifier } from '../engine/lookup'
 import type { StepPhase } from '../engine/types'
@@ -26,6 +26,8 @@ export interface Campaign {
   turn: number
   settings: CampaignSettings
   notes?: string
+  /** Última copia de seguridad exportada (para el recordatorio de §11.2). Metadato: no va al diario. */
+  lastBackup?: { turn: number; at: string }
 }
 
 /** Turno 0 = creación de la campaña (Parte 1). */
@@ -69,4 +71,15 @@ export interface LogEntry {
   parentId?: string
   /** Casilla que marcó esta entrada, para revertirla al deshacer (F1.16). */
   checkedSlot?: { stepId: string; slot: number }
+  /** Versión del contenido con que se resolvió la tirada (§11.2). */
+  contentVersion?: string
+  /** Cambio de estado reversible: Nuevo turno (F1.7) vuelve al turno anterior. */
+  revert?: { type: 'turn'; from: number }
+}
+
+/** Todo lo de una campaña: lo que va en una copia de seguridad (§11.2). Las batallas llegan en v3. */
+export interface CampaignData {
+  campaign: Campaign
+  turnProgress: TurnProgress[]
+  log: LogEntry[]
 }

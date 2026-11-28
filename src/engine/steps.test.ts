@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  carryOverFlags,
   conditionFlags,
   DERIVED_FLAGS,
   derivedFlags,
@@ -155,5 +156,16 @@ describe('suggestColumn', () => {
   })
   it('si nada encaja, la primera columna', () => {
     expect(suggestColumn(['x', 'y'], { flags: {} })).toBe('x')
+  })
+})
+
+describe('carryOverFlags', () => {
+  it('conserva los de campaña y descarta los del turno', () => {
+    expect(
+      carryOverFlags({ 'has-rivals': true, traveling: true, 'quest-active': false, invaded: true }),
+    ).toEqual({
+      'has-rivals': true,
+      invaded: true,
+    })
   })
 })

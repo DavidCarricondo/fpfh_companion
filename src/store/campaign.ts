@@ -1,15 +1,19 @@
 /**
- * Store de campañas, progreso del turno y diario (spec §8.1). En memoria en M3; Dexie llega en M4.
+ * Store de campañas, progreso del turno y diario (spec §8.1). La persistencia en Dexie (src/db)
+ * se engancha desde fuera: escucha los cambios de este store y los guarda.
  * Regla: todo cambio de estado pasa por una acción de aquí y escribe también en el diario.
  */
 import { create } from 'zustand'
 import { immer } from 'zustand/middleware/immer'
 import { formatRollLine, type RollResolution } from '../engine/lookup'
-import { nextFreeSlot, slotCount } from '../engine/steps'
+import { contentVersion } from '../content'
+import { carryOverFlags, nextFreeSlot, slotCount } from '../engine/steps'
+import { ulid } from '../lib/ulid'
 import type { StepDef, StepPhase, TableDef } from '../engine/types'
 import {
   CREATION_TURN,
   type Campaign,
+  type CampaignData,
   type CampaignSettings,
   type LogEntry,
   type TurnProgress,
@@ -48,6 +52,17 @@ export interface AppActions {
   setEntryNote(entryId: string, note: string): void
   /** Deshace una entrada (y sus tiradas encadenadas), revirtiendo la casilla que marcó. */
   undoEntry(entryId: string): void
+  /** Cierra el turno y abre el siguiente (F1.7). Devuelve el id de la entrada del diario. */
+  newTurn(campaignId: string): string | undefined
+  /** Anota que se exportó una copia (metadato del recordatorio; no escribe en el diario). */
+  recordBackup(campaignIds: readonly string[]): void
+  /**
+   * Importa una campaña de una copia. `replace` sustituye la que tenga el mismo id;
+   * `add` la añade tal cual (el id no debe existir). Para duplicar, el llamador cambia antes los ids.
+   */
+  importCampaign(data: CampaignData, mode: 'add' | 'replace'): void
+  /** Carga el estado guardado al arrancar. */
+  hydrate(state: AppState): void
 }
 
 export type AppStore = AppState & AppActions
@@ -65,9 +80,12 @@ export const initialState: AppState = { campaigns: {}, progress: {}, log: [] }
 
 /** Inyectables para tests. */
 export const env = {
-  newId: (): string => crypto.randomUUID(),
+  newId: (): string => ulid(),
   now: (): string => new Date().toISOString(),
 }
+
+/** El id es un ULID: ordenar por id es ordenar por creación. */
+const byId = (a: LogEntry, b: LogEntry) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
 
 function slotLabel(step: StepDef, slot: number): string {
   if (!step.repeat) return ''
@@ -221,6 +239,7 @@ export const useAppStore = create<AppStore>()(
           text: formatRollLine(table, res),
           ...(input.note?.trim() ? { note: input.note.trim() } : {}),
           ...(input.parentId ? { parentId: input.parentId } : {}),
+          contentVersion,
         })
         set((s) => {
           if (step && input.markStep) {
@@ -275,6 +294,12 @@ export const useAppStore = create<AppStore>()(
           }
           for (const e of s.log) {
             if (!ids.has(e.id) || e.undone) continue
+            if (e.revert) {
+              const c = s.campaigns[e.campaignId]
+              // Solo se puede volver atrás desde el turno que abrió esta entrada.
+              if (!c || c.turn !== e.revert.from + 1) continue
+              c.turn = e.revert.from
+            }
             e.undone = true
             if (e.checkedSlot) {
               const p = s.progress[progressKey(e.campaignId, e.turn)]
@@ -285,9 +310,80 @@ export const useAppStore = create<AppStore>()(
           }
         })
       },
+
+      newTurn(campaignId) {
+        const c = get().campaigns[campaignId]
+        if (!c) return undefined
+        const from = c.turn
+        const to = from + 1
+        const e = entry({
+          campaignId,
+          turn: to,
+          kind: 'state-change',
+          text: `Empieza el turno ${to}`,
+          revert: { type: 'turn', from },
+        })
+        set((s) => {
+          const prev = s.progress[progressKey(campaignId, from)]
+          const next = ensureProgress(s, campaignId, to)
+          next.flags = { ...carryOverFlags(prev?.flags ?? {}), ...next.flags }
+          s.campaigns[campaignId]!.turn = to
+          s.log.push(e)
+          touch(s, campaignId)
+        })
+        return e.id
+      },
+
+      recordBackup(campaignIds) {
+        const at = env.now()
+        set((s) => {
+          for (const id of campaignIds) {
+            const c = s.campaigns[id]
+            if (c) c.lastBackup = { turn: c.turn, at }
+          }
+        })
+      },
+
+      importCampaign(data, mode) {
+        const id = data.campaign.id
+        set((s) => {
+          if (s.campaigns[id] && mode !== 'replace') throw new Error(`Ya existe una campaña con id ${id}`)
+          for (const key of Object.keys(s.progress))
+            if (s.progress[key]!.campaignId === id) delete s.progress[key]
+          s.log = s.log.filter((e) => e.campaignId !== id)
+          // Copia: el objeto recibido puede venir congelado y aquí se modifica.
+          s.campaigns[id] = { ...data.campaign, updatedAt: env.now() }
+          for (const p of data.turnProgress) s.progress[progressKey(id, p.turn)] = p
+          s.log.push(...data.log)
+          s.log.push(
+            entry({
+              campaignId: id,
+              turn: data.campaign.turn,
+              kind: 'state-change',
+              text: `Campaña importada de una copia${mode === 'replace' ? ' (sustituye a la anterior)' : ''}`,
+            }),
+          )
+          s.log.sort(byId)
+        })
+      },
+
+      hydrate(state) {
+        set((s) => {
+          s.campaigns = state.campaigns
+          s.progress = state.progress
+          s.log = [...state.log].sort(byId)
+        })
+      },
     }
   }),
 )
+
+/** ¿Se puede deshacer esta entrada ahora mismo? */
+export function canUndo(state: AppState, e: LogEntry): boolean {
+  if (e.undone) return false
+  if (e.revert) return state.campaigns[e.campaignId]?.turn === e.revert.from + 1
+  return e.kind === 'roll' || e.kind === 'step-done' || e.kind === 'note'
+}
 
 /** Solo para tests. */
 export function resetAppStore(): void {

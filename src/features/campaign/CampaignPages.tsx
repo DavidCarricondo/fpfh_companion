@@ -12,22 +12,27 @@ import { TURN_TABS, type TurnTab } from '../labels'
 import { LogList } from '../log/LogList'
 import { logToMarkdown, markdownFileName } from '../log/markdown'
 import { downloadText } from '../../lib/download'
+import { exportBackup, needsBackup } from '../backup/exportBackup'
+import { NewTurnDialog } from './NewTurnDialog'
 
 const sub = ({ isActive }: { isActive: boolean }) =>
   `inline-flex min-h-11 items-center rounded-md px-3 text-sm ${
     isActive ? 'bg-slate-800 text-white' : 'text-slate-400 hover:bg-slate-900'
   }`
 
-function CampaignShell({ children }: { children: (c: Campaign) => ReactNode }) {
+function CampaignShell({
+  children,
+  actions,
+}: {
+  children: (c: Campaign) => ReactNode
+  actions?: (c: Campaign) => ReactNode
+}) {
   const { id = '' } = useParams()
   const campaign = useAppStore((s) => s.campaigns[id])
   if (!campaign) {
     return (
       <section className="mx-auto max-w-2xl space-y-4">
         <h1 className="text-2xl font-semibold">Campaña no encontrada</h1>
-        <p className="text-slate-400">
-          Hasta M4 las campañas viven solo en memoria: al recargar la página se pierden.
-        </p>
         <Link to="/" className="text-sky-400 underline">
           Volver al inicio
         </Link>
@@ -49,6 +54,21 @@ function CampaignShell({ children }: { children: (c: Campaign) => ReactNode }) {
             Diario
           </NavLink>
         </nav>
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          {needsBackup(campaign.turn, campaign.lastBackup?.turn) && (
+            <button
+              type="button"
+              onClick={() => exportBackup([campaign.id])}
+              className="rounded-full border border-amber-800 bg-amber-950/40 px-3 py-1 text-sm text-amber-200 hover:bg-amber-900/40"
+              title="Exportar copia de seguridad"
+            >
+              {campaign.lastBackup
+                ? `Sin copia desde el turno ${campaign.lastBackup.turn} · Exportar`
+                : 'Sin copia de seguridad · Exportar'}
+            </button>
+          )}
+          {actions?.(campaign)}
+        </div>
       </div>
       {children(campaign)}
     </div>
@@ -78,7 +98,7 @@ function TabLabel({ campaign, tab }: { campaign: Campaign; tab: TurnTab }) {
 export function TurnPage() {
   const [tab, setTab] = useState('travel')
   return (
-    <CampaignShell>
+    <CampaignShell actions={(c) => <NewTurnDialog campaign={c} onDone={() => setTab('travel')} />}>
       {(c) => (
         <Tabs.Root value={tab} onValueChange={setTab} className="flex min-h-0 flex-1 flex-col gap-3">
           <Tabs.List className="flex flex-wrap gap-1 border-b border-slate-800" aria-label="Fases del turno">
@@ -121,9 +141,12 @@ function LogView({ campaign }: { campaign: Campaign }) {
   }
   return (
     <div className="mx-auto w-full max-w-3xl space-y-4">
-      <div className="flex justify-end">
+      <div className="flex justify-end gap-2">
         <button type="button" className="btn-secondary" onClick={exportMarkdown}>
           Exportar Markdown
+        </button>
+        <button type="button" className="btn-secondary" onClick={() => exportBackup([campaign.id])}>
+          Exportar JSON
         </button>
       </div>
       <form
