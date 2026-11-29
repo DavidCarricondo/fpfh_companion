@@ -2,6 +2,7 @@
  * Base de datos IndexedDB (spec §11.1).
  */
 import Dexie, { type Table } from 'dexie'
+import { migrateCampaignV1toV2 } from './migrations'
 import type { Campaign, LogEntry, TurnProgress } from '../store/types'
 
 export interface SettingRow {
@@ -24,5 +25,16 @@ export class FpcDb extends Dexie {
       log: 'id, campaignId, [campaignId+turn], at',
       settings: 'key',
     })
+    // v2: la campaña incluye la hoja (spec §5.4). Mismos índices; se rellenan los campos nuevos.
+    this.version(2)
+      .stores({})
+      .upgrade((tx) =>
+        tx
+          .table('campaigns')
+          .toCollection()
+          .modify((c: Record<string, unknown>) => {
+            if (c.schemaVersion === 1) Object.assign(c, migrateCampaignV1toV2(c))
+          }),
+      )
   }
 }

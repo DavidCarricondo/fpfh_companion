@@ -1,0 +1,34 @@
+{
+  "id": "consumables",
+  "name": "Consumables",
+  "page": 54,
+  "group": "equipment",
+  "notes": "Using a consumable item is a Free Action. A character using two in one round, using two Free Actions, must spend a Combat Action to do so. A character receives no benefits from consuming two of the same item in a single round. Consumables are not carried by a specific character: if any are available in the Stash, any crew member may access them at any time. Bots and Soulless cannot use consumables. All items on this list are single-use.",
+  "rows": [
+    {
+      "result": "Booster pills",
+      "detail": "When taken, the character removes all Stun markers. They may move at double normal Speed this round."
+    },
+    {
+      "result": "Combat serum",
+      "detail": "The character receives +2\" Speed and +2 Reactions for the rest of the battle."
+    },
+    {
+      "result": "Kiranin crystals",
+      "detail": "A bright, dazzling display of hypnotic lights will daze any character within 4\" of the user, making them unable to act this round. The crystals have no effect on characters that already acted earlier in the round, and do not affect the user. A character that is attacked in Brawling combat will defend themselves normally."
+    },
+    {
+      "result": "Rage out",
+      "detail": "The user gains +2\" Speed and +1 to all Brawling rolls for the rest of this and the following round. A K'Erin user gets the benefits for the rest of the battle."
+    },
+    {
+      "result": "Still",
+      "detail": "The user gains +1 to Hit, but cannot Move during this and the next round."
+    },
+    {
+      "result": "Stim-pack",
+      "detail": "If a character would become a casualty, they remain on the table with a single Stun marker. This item can be used reflexively upon becoming a casualty. It does not require an action."
+    }
+  ],
+  "verified": false
+}

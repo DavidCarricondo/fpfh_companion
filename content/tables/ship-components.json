@@ -1,0 +1,115 @@
+{
+  "id": "ship-components",
+  "name": "Ship Components",
+  "aliases": ["Starship Components", "Component List"],
+  "page": [61, 62],
+  "group": "equipment",
+  "notes": "During the Purchase Items stage (p.125) you may spend credits to obtain Ship Components. Only one Component can be added each turn; it is fully functional at the beginning of the next campaign turn. Ships' Parts (Rewards Table, p.134) can be cashed in to reduce the cost. Removing a Component recoups 1 credit of scrap for every 5 credits of its cost; you cannot remove and install a Component in the same campaign turn. When traveling to a new Planet, fuel cost is increased by +1 credit for every 3 Components installed (p.60-61).",
+  "fieldDefs": [
+    {
+      "id": "cost",
+      "label": "Cost (credits)"
+    }
+  ],
+  "rows": [
+    {
+      "result": "Medical Bay",
+      "detail": "Fully stocked medical facility to aid long-term recovery. Each campaign turn when recovering from Injuries, select a crew member who can mark off 2 campaign turns of recovery time.",
+      "fields": {
+        "cost": 25
+      }
+    },
+    {
+      "result": "Cargo Hold",
+      "detail": "The hold of the ship has been upgraded to be environmentally stable. When traveling to a new planet, you may take on cargo. Roll 2D6 and discard any 5-6. Select the highest remaining die and earn that many credits from delivering a shipment to the new world. If both dice are discarded, no shipments are available. If your ship is damaged in transit, the cargo is also lost.",
+      "fields": {
+        "cost": 15
+      }
+    },
+    {
+      "result": "Database",
+      "detail": "Extensive data records have been added to aid in decision making. When traveling to a new planet, you may roll up the details for one additional planet, and then select which to visit.",
+      "fields": {
+        "cost": 10
+      }
+    },
+    {
+      "result": "Shuttle",
+      "detail": "Launch bay with a standard \"Lemon Shark\" shuttle for quick deployments. If you receive the Distress Call Starship Travel event, you may roll twice and pick the higher roll. If a planet is Invaded, you may add +2 to the roll to get off-world.",
+      "fields": {
+        "cost": 15
+      }
+    },
+    {
+      "result": "Merchant Link",
+      "detail": "Access point to the corporate extra-net framework. You may carry out one free Trade action each campaign turn, without requiring a crew member to be assigned to it.",
+      "fields": {
+        "cost": 20
+      }
+    },
+    {
+      "result": "Drop Launcher",
+      "detail": "Rapid deployment system, adapted from Unity military vessels. When setting up a battle, roll 2D6. On an 8+, Drop deployment is viable. Select up to two crew figures who will land using this method. They do not set up at the beginning of the battle. Instead, at the end of any round, select a point on the tabletop, move it 1D6\" in a random direction, and then set up both characters within 1\" of the final marker. They cannot act on arrival, but will act normally in the following round.",
+      "fields": {
+        "cost": 25
+      }
+    },
+    {
+      "result": "Probe Launcher",
+      "detail": "Launching device for scientific probes. If you receive the Asteroids Starship Travel event, you can roll twice to avoid the field.",
+      "fields": {
+        "cost": 10
+      }
+    },
+    {
+      "result": "Auto-Turrets",
+      "detail": "Auto-tracking Hyper-Laser turret. If you receive the Raided Starship Travel event, you may add +1 to the roll to avoid the battle. If you have to flee from a world that is being Invaded, you may add +1 to the roll.",
+      "fields": {
+        "cost": 15
+      }
+    },
+    {
+      "result": "Military Nav System",
+      "detail": "Improved navigation system. If you roll the Navigation Trouble Starship Travel event, you do not have to subtract 1 story point. If you roll the Travel-Time Starship Travel event, you may receive the benefits of both that event AND Uneventful Trip.",
+      "fields": {
+        "cost": 15
+      }
+    },
+    {
+      "result": "Improved Shielding",
+      "detail": "Additional armor plating, along with directional screen generators. If your ship would sustain damage from any source, reduce the damage by 1 Hull Point. Note that the Asteroids Starship Travel event potentially inflicts multiple Hits with the Improved Shielding protecting against each.",
+      "fields": {
+        "cost": 20
+      }
+    },
+    {
+      "result": "Hidden Compartment",
+      "detail": "If you receive the Patrol Ship Starship Travel event, you only have to roll once for confiscated items. Each time you travel to a new Planet, you may roll 3D6. Discard any dice that do not score a 1 or 2, then receive credits equal to the sum of the dice that did not get discarded.",
+      "fields": {
+        "cost": 15
+      }
+    },
+    {
+      "result": "Suspension Pod",
+      "detail": "Standard for non-jump travel. When managing Upkeep, you may opt to Suspend any crew members. They do not participate in any events, cannot undertake tasks or go on missions, do not recover from Injuries, and do not require Upkeep. While Suspended, the character doesn't count as part of the crew. You can have up to 4 crew members Suspended at any one time. During any Upkeep step of a future campaign turn, you can revive any Suspended crew. They must be counted as part of your crew during the Upkeep step of that campaign turn, and will act normally thereafter. Any Injuries must still be recovered from normally after revival.",
+      "fields": {
+        "cost": 15
+      }
+    },
+    {
+      "result": "Living Quarters",
+      "detail": "Improved living quarters for improved comforts, as well as more efficient life support systems. When determining Upkeep for your crew, you may count your crew as having two crew members less than normal.",
+      "fields": {
+        "cost": 15
+      }
+    },
+    {
+      "result": "Military Fuel Converters",
+      "detail": "Once fitted, these devices allow a wide range of readily available matter to be converted into Jump fuel. Starship travel costs are reduced by 2 credits.",
+      "fields": {
+        "cost": 15
+      }
+    }
+  ],
+  "verified": false
+}

@@ -1,0 +1,66 @@
+{
+  "id": "weapon-traits",
+  "name": "Weapon Traits",
+  "page": 51,
+  "group": "equipment",
+  "notes": "Weapons can have the following traits, modifying how they function.",
+  "rows": [
+    {
+      "result": "Area",
+      "detail": "Resolve all shots against the initial target. They cannot be spread. Then resolve one bonus shot against every figure within 2\"."
+    },
+    {
+      "result": "Clumsy",
+      "detail": "-1 to Brawling rolls, if opponent has higher Speed."
+    },
+    {
+      "result": "Critical",
+      "detail": "A natural 6 on the to Hit roll will inflict 2 Hits on the target."
+    },
+    {
+      "result": "Elegant",
+      "detail": "When Brawling, the fighter may reroll the die. Enemies will always reroll if they have a lower total than their opponent, and can improve the result."
+    },
+    {
+      "result": "Focused",
+      "detail": "All shots must be against a single target."
+    },
+    {
+      "result": "Heavy",
+      "detail": "-1 penalty to Hit if the firer moved this round."
+    },
+    {
+      "result": "Impact",
+      "detail": "If target is Stunned, place a second Stun marker."
+    },
+    {
+      "result": "Melee",
+      "detail": "+2 to Brawling rolls."
+    },
+    {
+      "result": "Piercing",
+      "detail": "Ignore Armor Saving Throws."
+    },
+    {
+      "result": "Pistol",
+      "detail": "+1 to Brawling rolls."
+    },
+    {
+      "result": "Single use",
+      "detail": "The item can be used only once and must be deducted from the available supply. The Panic Fire rule (p.46) cannot be used with Single use weapons."
+    },
+    {
+      "result": "Snap shot",
+      "detail": "+1 to Hit within 6\"."
+    },
+    {
+      "result": "Stun",
+      "detail": "All targets are automatically Stunned. No damage rolls takes place."
+    },
+    {
+      "result": "Terrifying",
+      "detail": "Any target hit must retreat 1D6\" away from the firer."
+    }
+  ],
+  "verified": false
+}

@@ -42,3 +42,4 @@ Cloudflare Pages + Access, instalación en la tablet y archivo único: [docs/DEP
 | M3 Interfaz              | Hecho: guía + panel de tabla + encadenado + biblioteca + glosario                                                                                            |
 | M4 Diario y persistencia | Hecho: Dexie con autoguardado, Nuevo turno, copias JSON (exportar/importar), Markdown                                                                        |
 | M5 Pulido                | Hecho: Ajustes (tema claro, letra grande, pantalla encendida), offline, iconos, archivo único, despliegue preparado (falta conectar la cuenta de Cloudflare) |
+| M6 Hoja de campaña       | Hecho: modelo v2 + migración, hoja con edición registrada y deshacer por parches, referencia de especies y equipo (10 tablas nuevas sin verificar)           |

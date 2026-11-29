@@ -1,5 +1,5 @@
 import type { RouteObject } from 'react-router'
-import { CreationPage, LogPage, TurnPage } from '../features/campaign/CampaignPages'
+import { CreationPage, LogPage, SheetPage, TurnPage } from '../features/campaign/CampaignPages'
 import { HomePage } from '../features/campaign/HomePage'
 import { GlossaryPage } from '../features/glossary/GlossaryPage'
 import { SettingsPage } from '../features/settings/SettingsPage'
@@ -16,6 +16,7 @@ export const routes: RouteObject[] = [
       { path: '/c/:id/create', element: <CreationPage /> },
       { path: '/c/:id/turn', element: <TurnPage /> },
       { path: '/c/:id/log', element: <LogPage /> },
+      { path: '/c/:id/sheet', element: <SheetPage /> },
       { path: '/tables', element: <TablesPage /> },
       { path: '/glossary', element: <GlossaryPage /> },
       { path: '/settings', element: <SettingsPage /> },

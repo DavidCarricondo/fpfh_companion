@@ -1,5 +1,6 @@
 /**
- * Pantallas de una campaña: Creación (#/c/:id/create), Turno (#/c/:id/turn) y Diario (#/c/:id/log).
+ * Pantallas de una campaña: Creación (#/c/:id/create), Turno (#/c/:id/turn), Diario (#/c/:id/log)
+ * y Hoja (#/c/:id/sheet, v2).
  */
 import * as Tabs from '@radix-ui/react-tabs'
 import { useState, type ReactNode } from 'react'
@@ -14,6 +15,8 @@ import { logToMarkdown, markdownFileName } from '../log/markdown'
 import { downloadText } from '../../lib/download'
 import { exportBackup, needsBackup } from '../backup/exportBackup'
 import { NewTurnDialog } from './NewTurnDialog'
+import { ResourceBar } from '../sheet/ResourceBar'
+import { SheetView } from '../sheet/SheetPage'
 
 const sub = ({ isActive }: { isActive: boolean }) =>
   `inline-flex min-h-11 items-center rounded-md px-3 text-sm ${
@@ -53,7 +56,11 @@ function CampaignShell({
           <NavLink to={`/c/${campaign.id}/log`} className={sub}>
             Diario
           </NavLink>
+          <NavLink to={`/c/${campaign.id}/sheet`} className={sub}>
+            Hoja
+          </NavLink>
         </nav>
+        <ResourceBar campaign={campaign} />
         <div className="ml-auto flex flex-wrap items-center gap-2">
           {needsBackup(campaign.turn, campaign.lastBackup?.turn) && (
             <button
@@ -126,6 +133,10 @@ export function TurnPage() {
       )}
     </CampaignShell>
   )
+}
+
+export function SheetPage() {
+  return <CampaignShell>{(c) => <SheetView campaign={c} />}</CampaignShell>
 }
 
 export function LogPage() {

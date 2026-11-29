@@ -6,10 +6,11 @@
  */
 import { z } from 'zod'
 import type { Campaign, CampaignData, LogEntry, TurnProgress } from '../store/types'
+import { migrateBackupV1toV2 } from './migrations'
 
 export const APP_ID = 'fpc'
 /** Versión actual del esquema de datos. Subirla exige añadir `migrations[anterior]`. */
-export const SCHEMA_VERSION = 1
+export const SCHEMA_VERSION = 2
 
 export class BackupError extends Error {
   override name = 'BackupError'
@@ -19,13 +20,58 @@ export class BackupError extends Error {
 
 const phase = z.enum(['creation', 'travel', 'world', 'battle-setup', 'battle', 'post-battle', 'end'])
 
+const int = z.number().int()
+const stats = z.object({
+  reactions: int,
+  speed: int,
+  combat: int,
+  toughness: int,
+  savvy: int,
+  luck: int,
+})
+const statId = z.enum(['reactions', 'speed', 'combat', 'toughness', 'savvy', 'luck'])
+const item = z.object({
+  id: z.string().min(1),
+  name: z.string(),
+  kind: z.enum(['weapon', 'gear', 'gadget', 'consumable', 'implant', 'ship-part']),
+  damaged: z.boolean(),
+  uses: int.optional(),
+})
+const character = z.object({
+  id: z.string().min(1),
+  name: z.string(),
+  isLeader: z.boolean(),
+  type: z.enum(['human', 'primary-alien', 'bot', 'strange']),
+  species: z.string(),
+  background: z.string().optional(),
+  motivation: z.string().optional(),
+  class: z.string().optional(),
+  stats,
+  xp: int.min(0),
+  upgradesBought: int.min(0),
+  botUpgrades: z.array(statId).optional(),
+  equipment: z.array(item),
+  sickBayTurns: int.min(0),
+  training: z.array(z.string()),
+  status: z.enum(['active', 'sick-bay', 'suspended', 'dead', 'left']),
+  notes: z.string().optional(),
+})
+const job = z.object({
+  dangerPay: int,
+  timeTurns: int,
+  benefits: z.string().optional(),
+  hazards: z.string().optional(),
+  conditions: z.string().optional(),
+  deadlineTurn: int,
+})
+
 export const campaignSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
   createdAt: z.string(),
   updatedAt: z.string(),
-  schemaVersion: z.literal(1),
-  turn: z.number().int().min(0),
+  schemaVersion: z.literal(2),
+  turn: int.min(0),
   settings: z.object({
     crewSize: z.union([z.literal(4), z.literal(5), z.literal(6)]),
     difficulty: z.enum(['easy', 'normal', 'challenging', 'hardcore', 'insanity']),
@@ -33,10 +79,81 @@ export const campaignSchema = z.object({
     victory: z.string().optional(),
     houseRules: z.string().optional(),
     battleEvents: z.boolean(),
+    automation: z.boolean(),
   }),
   notes: z.string().optional(),
   archived: z.boolean().optional(),
-  lastBackup: z.object({ turn: z.number().int(), at: z.string() }).optional(),
+  lastBackup: z.object({ turn: int, at: z.string() }).optional(),
+  credits: int.min(0),
+  storyPoints: int.min(0),
+  crew: z.array(character),
+  ship: z
+    .object({
+      name: z.string(),
+      type: z.string(),
+      hullMax: int.min(0),
+      hullDamage: int.min(0),
+      debt: int.min(0),
+      traits: z.array(z.string()),
+      components: z.array(z.string()),
+    })
+    .optional(),
+  stash: z.array(item),
+  currentWorldId: z.string().optional(),
+  worlds: z.array(
+    z.object({
+      id: z.string().min(1),
+      name: z.string(),
+      traits: z.array(z.string()),
+      licence: z.enum(['none', 'required', 'owned']),
+      invaded: z.boolean(),
+      notes: z.string().optional(),
+    }),
+  ),
+  rivals: z.array(
+    z.object({
+      id: z.string().min(1),
+      name: z.string(),
+      enemyType: z.string(),
+      worldId: z.string(),
+      tracked: z.boolean(),
+      notes: z.string().optional(),
+    }),
+  ),
+  patrons: z.array(
+    z.object({
+      id: z.string().min(1),
+      type: z.string(),
+      worldId: z.string(),
+      persistent: z.boolean(),
+      name: z.string().optional(),
+      job: job.optional(),
+    }),
+  ),
+  rumors: int.min(0),
+  quest: z
+    .object({ active: z.boolean(), questRumors: int.min(0), finaleNext: z.boolean(), offWorld: z.boolean() })
+    .optional(),
+  invadedWorlds: z.array(z.object({ worldId: z.string(), warBonus: int })),
+  starsOfTheStory: z.object({
+    timeToGo: z.boolean(),
+    lookedWorse: z.boolean(),
+    mate: z.boolean(),
+    luckyShot: z.boolean(),
+    rainyDay: z.boolean(),
+  }),
+  flavor: z.object({ metThrough: z.string(), characterizedAs: z.string() }).optional(),
+  victoryProgress: z.object({
+    battlesWon: int.min(0).optional(),
+    questsCompleted: int.min(0).optional(),
+    uniqueKills: int.min(0).optional(),
+  }),
+})
+
+const jsonPatch = z.object({
+  op: z.enum(['add', 'remove', 'replace']),
+  path: z.array(z.union([z.string(), z.number()])),
+  value: z.unknown().optional(),
 })
 
 export const turnProgressSchema = z.object({
@@ -73,6 +190,7 @@ export const logEntrySchema = z.object({
   checkedSlot: z.object({ stepId: z.string(), slot: z.number().int().min(0) }).optional(),
   contentVersion: z.string().optional(),
   revert: z.object({ type: z.literal('turn'), from: z.number().int().min(0) }).optional(),
+  patch: z.object({ forward: z.array(jsonPatch), inverse: z.array(jsonPatch) }).optional(),
 })
 
 const campaignDataSchema = z.object({
@@ -100,7 +218,9 @@ export type _LogMatches = Assert<Equals<z.infer<typeof logEntrySchema>, LogEntry
 type Raw = Record<string, unknown>
 
 /** `migrations[n]` convierte una copia de la versión n a la n+1. Funciones puras. */
-export const migrations: Readonly<Record<number, (raw: Raw) => Raw>> = {}
+export const migrations: Readonly<Record<number, (raw: Raw) => Raw>> = {
+  1: migrateBackupV1toV2,
+}
 
 export function migrate(
   raw: Raw,

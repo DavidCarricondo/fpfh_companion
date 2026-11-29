@@ -1,0 +1,30 @@
+{
+  "id": "gun-sights",
+  "name": "Gun Sights",
+  "page": 53,
+  "group": "equipment",
+  "notes": "Items from this list must be fitted to a non-melee, non-single shot weapon. Sights can be fitted to a weapon or moved to a new one when equipment is being assigned during the campaign turn. During battle, Sights cannot be attached or removed. If the weapon is damaged, any Sight attached also becomes damaged. A weapon can have only one Sight at a time.",
+  "rows": [
+    {
+      "result": "Laser sight",
+      "detail": "The weapon receives the Snap Shot trait. Pistol only."
+    },
+    {
+      "result": "Quality sight",
+      "detail": "+2\" Range increase. Reroll 1s when firing only 1 shot."
+    },
+    {
+      "result": "Seeker sight",
+      "detail": "The weapon receives +1 to Hit if the shooter did not Move this round."
+    },
+    {
+      "result": "Tracker sight",
+      "detail": "+1 to Hit if you fired at the same target during your previous round."
+    },
+    {
+      "result": "Unity battle sight",
+      "detail": "+1 to all Hit rolls."
+    }
+  ],
+  "verified": false
+}

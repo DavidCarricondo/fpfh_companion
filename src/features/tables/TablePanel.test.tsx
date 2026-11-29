@@ -21,7 +21,13 @@ beforeEach(() => {
   useUiStore.setState({ toast: null })
   campaignId = st().createCampaign({
     name: 'Test',
-    settings: { crewSize: 6, difficulty: 'normal', storyTrack: false, battleEvents: false },
+    settings: {
+      crewSize: 6,
+      difficulty: 'normal',
+      storyTrack: false,
+      battleEvents: false,
+      automation: false,
+    },
   })
 })
 

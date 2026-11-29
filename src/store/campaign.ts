@@ -8,6 +8,9 @@ import { immer } from 'zustand/middleware/immer'
 import { formatRollLine, type RollResolution } from '../engine/lookup'
 import { contentVersion } from '../content'
 import { carryOverFlags, nextFreeSlot, slotCount } from '../engine/steps'
+import { emptySheet } from '../engine/campaign'
+import { patchesOverlap, revertPatch } from '../engine/patches'
+import { runOps, type SheetOp } from '../engine/sheet'
 import { ulid } from '../lib/ulid'
 import type { StepDef, StepPhase, TableDef } from '../engine/types'
 import {
@@ -40,6 +43,18 @@ export interface ConfirmRollInput {
   parentId?: string
 }
 
+export interface ApplySheetInput {
+  campaignId: string
+  ops: readonly SheetOp[]
+  /** Texto del diario; por defecto, las líneas que describen cada cambio. */
+  text?: string
+  /** Turno al que se anota (por defecto, el actual). */
+  turn?: number
+  phase?: StepPhase
+  stepId?: string
+  note?: string
+}
+
 export interface AppActions {
   createCampaign(input: { name: string; settings: CampaignSettings }): string
   renameCampaign(id: string, name: string): void
@@ -54,6 +69,11 @@ export interface AppActions {
   /** Devuelve el id de la entrada creada. */
   confirmRoll(input: ConfirmRollInput): string
   addNote(input: { campaignId: string; turn: number; phase?: StepPhase; text: string }): string
+  /**
+   * Cambia la hoja de campaña (v2) con operaciones del motor y lo anota en el diario con su
+   * parche para deshacerlo. Devuelve el id de la entrada, o undefined si nada cambió.
+   */
+  applySheet(input: ApplySheetInput): string | undefined
   setEntryNote(entryId: string, note: string): void
   /** Deshace una entrada (y sus tiradas encadenadas), revirtiendo la casilla que marcó. */
   undoEntry(entryId: string): void
@@ -122,9 +142,10 @@ export const useAppStore = create<AppStore>()(
             name: name.trim(),
             createdAt: now,
             updatedAt: now,
-            schemaVersion: 1,
+            schemaVersion: 2,
             turn: 1,
             settings,
+            ...emptySheet(),
           }
           ensureProgress(s, id, CREATION_TURN)
           ensureProgress(s, id, 1)
@@ -317,6 +338,28 @@ export const useAppStore = create<AppStore>()(
         return e.id
       },
 
+      applySheet(input) {
+        const c = get().campaigns[input.campaignId]
+        if (!c) return undefined
+        const { next, patch, lines } = runOps(c, input.ops)
+        if (patch.forward.length === 0) return undefined
+        const e = entry({
+          campaignId: c.id,
+          turn: input.turn ?? c.turn,
+          ...(input.phase ? { phase: input.phase } : {}),
+          ...(input.stepId ? { stepId: input.stepId } : {}),
+          kind: 'state-change',
+          text: input.text ?? lines.join(' · '),
+          ...(input.note?.trim() ? { note: input.note.trim() } : {}),
+          patch,
+        })
+        set((s) => {
+          s.campaigns[c.id] = { ...next, updatedAt: env.now() }
+          s.log.push(e)
+        })
+        return e.id
+      },
+
       setEntryNote(entryId, note) {
         set((s) => {
           const e = s.log.find((x) => x.id === entryId)
@@ -328,27 +371,23 @@ export const useAppStore = create<AppStore>()(
       },
 
       undoEntry(entryId) {
-        if (!get().log.some((e) => e.id === entryId && !e.undone)) return
+        const state = get()
+        if (!state.log.some((e) => e.id === entryId && !e.undone)) return
+        const ids = undoClosure(state, entryId)
+        if (undoBlocker(state, ids)) return
         set((s) => {
-          const ids = new Set([entryId])
-          // Las tiradas encadenadas cuelgan de su padre: deshacerlo las deshace también.
-          let grew = true
-          while (grew) {
-            grew = false
-            for (const e of s.log) {
-              if (e.parentId && ids.has(e.parentId) && !ids.has(e.id)) {
-                ids.add(e.id)
-                grew = true
-              }
-            }
-          }
-          for (const e of s.log) {
+          // De la más nueva a la más vieja: los parches se revierten en orden inverso.
+          for (const e of [...s.log].reverse()) {
             if (!ids.has(e.id) || e.undone) continue
             if (e.revert) {
               const c = s.campaigns[e.campaignId]
               // Solo se puede volver atrás desde el turno que abrió esta entrada.
               if (!c || c.turn !== e.revert.from + 1) continue
               c.turn = e.revert.from
+            }
+            if (e.patch) {
+              const c = s.campaigns[e.campaignId]
+              if (c) revertPatch(c, e.patch)
             }
             e.undone = true
             if (e.checkedSlot) {
@@ -428,11 +467,48 @@ export const useAppStore = create<AppStore>()(
   }),
 )
 
+/** La entrada y sus tiradas encadenadas (deshacer una deshace las otras). */
+export function undoClosure(state: AppState, entryId: string): Set<string> {
+  const ids = new Set([entryId])
+  let grew = true
+  while (grew) {
+    grew = false
+    for (const e of state.log) {
+      if (e.parentId && ids.has(e.parentId) && !ids.has(e.id)) {
+        ids.add(e.id)
+        grew = true
+      }
+    }
+  }
+  return ids
+}
+
+/**
+ * Entrada posterior que impide deshacer `ids` porque cambió lo mismo de la hoja
+ * (hay que deshacerla antes). undefined si se puede.
+ */
+export function undoBlocker(state: AppState, ids: ReadonlySet<string>): LogEntry | undefined {
+  const patched = state.log.filter((e) => ids.has(e.id) && !e.undone && e.patch)
+  if (patched.length === 0) return undefined
+  const first = patched.reduce((a, b) => (a.id < b.id ? a : b)).id
+  const campaignId = patched[0]!.campaignId
+  return state.log.find(
+    (later) =>
+      later.campaignId === campaignId &&
+      later.id > first &&
+      !ids.has(later.id) &&
+      !later.undone &&
+      later.patch &&
+      patched.some((e) => e.id < later.id && patchesOverlap(e.patch!, later.patch!)),
+  )
+}
+
 /** ¿Se puede deshacer esta entrada ahora mismo? */
 export function canUndo(state: AppState, e: LogEntry): boolean {
   if (e.undone) return false
   if (e.revert) return state.campaigns[e.campaignId]?.turn === e.revert.from + 1
-  return e.kind === 'roll' || e.kind === 'step-done' || e.kind === 'note'
+  if (!(e.kind === 'roll' || e.kind === 'step-done' || e.kind === 'note' || e.patch)) return false
+  return !undoBlocker(state, undoClosure(state, e.id))
 }
 
 /** Solo para tests. */

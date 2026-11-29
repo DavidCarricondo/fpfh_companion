@@ -1,30 +1,20 @@
 /**
- * Tipos del estado de v1 (spec §5.3, §8.1 F1.2 y §11.1). Se persisten con Dexie (src/db).
+ * Tipos del estado (spec §5.3, §5.4 y §11.1). Se persisten con Dexie (src/db).
+ * La hoja de campaña (v2) se define en el motor: src/engine/campaign.ts.
  */
+import type { CampaignSheet } from '../engine/campaign'
+import type { StatePatch } from '../engine/patches'
 import type { Modifier } from '../engine/lookup'
 import type { StepPhase } from '../engine/types'
 
-export type Difficulty = 'easy' | 'normal' | 'challenging' | 'hardcore' | 'insanity'
-export type CrewSize = 4 | 5 | 6
+export type { CampaignSettings, CrewSize, Difficulty } from '../engine/campaign'
 
-export interface CampaignSettings {
-  crewSize: CrewSize
-  difficulty: Difficulty
-  storyTrack: boolean
-  victory?: string
-  houseRules?: string
-  battleEvents: boolean
-}
-
-export interface Campaign {
+export interface Campaign extends CampaignSheet {
   id: string
   name: string
   createdAt: string
   updatedAt: string
-  schemaVersion: 1
-  /** Turno de campaña actual. La creación (Parte 1) se guarda como turno 0. */
-  turn: number
-  settings: CampaignSettings
+  schemaVersion: 2
   notes?: string
   /** Archivada (F1.1): no aparece en la lista principal, pero se conserva entera. */
   archived?: boolean
@@ -77,6 +67,8 @@ export interface LogEntry {
   contentVersion?: string
   /** Cambio de estado reversible: Nuevo turno (F1.7) vuelve al turno anterior. */
   revert?: { type: 'turn'; from: number }
+  /** v2: parches del cambio aplicado a la campaña, para deshacerlo (F2.11). */
+  patch?: StatePatch
 }
 
 /** Todo lo de una campaña: lo que va en una copia de seguridad (§11.2). Las batallas llegan en v3. */

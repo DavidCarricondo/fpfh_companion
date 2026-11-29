@@ -1,0 +1,353 @@
+{
+  "id": "weapons",
+  "name": "Weapons",
+  "aliases": ["Weapon profiles", "Weapon list"],
+  "page": 50,
+  "group": "equipment",
+  "notes": "Range, Shots, Damage and Traits of every weapon. Traits are explained in the Weapon Traits table (p.51).",
+  "fieldDefs": [
+    {
+      "id": "range",
+      "label": "Range"
+    },
+    {
+      "id": "shots",
+      "label": "Shots"
+    },
+    {
+      "id": "damage",
+      "label": "Damage"
+    },
+    {
+      "id": "traits",
+      "label": "Traits"
+    }
+  ],
+  "rows": [
+    {
+      "result": "Auto rifle",
+      "fields": {
+        "range": "24\"",
+        "shots": "2",
+        "damage": "0",
+        "traits": "-"
+      }
+    },
+    {
+      "result": "Beam pistol",
+      "fields": {
+        "range": "10\"",
+        "shots": "1",
+        "damage": "1",
+        "traits": "Pistol, Critical"
+      }
+    },
+    {
+      "result": "Blade",
+      "fields": {
+        "range": "Brawl",
+        "shots": "-",
+        "damage": "0",
+        "traits": "Melee"
+      }
+    },
+    {
+      "result": "Blast pistol",
+      "fields": {
+        "range": "8\"",
+        "shots": "1",
+        "damage": "1",
+        "traits": "Pistol"
+      }
+    },
+    {
+      "result": "Blast rifle",
+      "fields": {
+        "range": "16\"",
+        "shots": "1",
+        "damage": "1",
+        "traits": "-"
+      }
+    },
+    {
+      "result": "Boarding saber",
+      "fields": {
+        "range": "Brawl",
+        "shots": "-",
+        "damage": "1",
+        "traits": "Melee, Elegant"
+      }
+    },
+    {
+      "result": "Brutal melee weapon",
+      "fields": {
+        "range": "Brawl",
+        "shots": "-",
+        "damage": "1",
+        "traits": "Melee, Clumsy"
+      }
+    },
+    {
+      "result": "Cling fire pistol",
+      "fields": {
+        "range": "12\"",
+        "shots": "2",
+        "damage": "1",
+        "traits": "Focused, Terrifying"
+      }
+    },
+    {
+      "result": "Colony rifle",
+      "fields": {
+        "range": "18\"",
+        "shots": "1",
+        "damage": "0",
+        "traits": "-"
+      }
+    },
+    {
+      "result": "Dazzle grenade",
+      "fields": {
+        "range": "6\"",
+        "shots": "1",
+        "damage": "NA",
+        "traits": "Area, Stun, Single use"
+      }
+    },
+    {
+      "result": "Duelling pistol",
+      "fields": {
+        "range": "8\"",
+        "shots": "1",
+        "damage": "0",
+        "traits": "Pistol, Critical"
+      }
+    },
+    {
+      "result": "Flak gun",
+      "fields": {
+        "range": "8\"",
+        "shots": "2",
+        "damage": "1",
+        "traits": "Focused, Critical"
+      }
+    },
+    {
+      "result": "Frakk grenade",
+      "fields": {
+        "range": "6\"",
+        "shots": "2",
+        "damage": "0",
+        "traits": "Heavy, Area, Single use"
+      }
+    },
+    {
+      "result": "Fury rifle",
+      "fields": {
+        "range": "24\"",
+        "shots": "1",
+        "damage": "2",
+        "traits": "Heavy, Piercing"
+      }
+    },
+    {
+      "result": "Glare sword",
+      "fields": {
+        "range": "Brawl",
+        "shots": "-",
+        "damage": "0",
+        "traits": "Melee, Elegant, Piercing"
+      }
+    },
+    {
+      "result": "Hand cannon",
+      "fields": {
+        "range": "8\"",
+        "shots": "1",
+        "damage": "2",
+        "traits": "Pistol"
+      }
+    },
+    {
+      "result": "Hand flamer",
+      "fields": {
+        "range": "12\"",
+        "shots": "2",
+        "damage": "1",
+        "traits": "Focused, Area"
+      }
+    },
+    {
+      "result": "Hand laser",
+      "fields": {
+        "range": "12\"",
+        "shots": "1",
+        "damage": "0",
+        "traits": "Snap Shot, Pistol"
+      }
+    },
+    {
+      "result": "Hand gun",
+      "fields": {
+        "range": "12\"",
+        "shots": "1",
+        "damage": "0",
+        "traits": "Pistol"
+      }
+    },
+    {
+      "result": "Hold out pistol",
+      "fields": {
+        "range": "4\"",
+        "shots": "1",
+        "damage": "0",
+        "traits": "Pistol, Melee"
+      }
+    },
+    {
+      "result": "Hunting rifle",
+      "fields": {
+        "range": "30\"",
+        "shots": "1",
+        "damage": "1",
+        "traits": "Heavy"
+      }
+    },
+    {
+      "result": "Hyper blaster",
+      "fields": {
+        "range": "24\"",
+        "shots": "3",
+        "damage": "1",
+        "traits": "-"
+      }
+    },
+    {
+      "result": "Infantry laser",
+      "fields": {
+        "range": "30\"",
+        "shots": "1",
+        "damage": "0",
+        "traits": "Snap Shot"
+      }
+    },
+    {
+      "result": "Machine pistol",
+      "fields": {
+        "range": "8\"",
+        "shots": "2",
+        "damage": "0",
+        "traits": "Pistol, Focused"
+      }
+    },
+    {
+      "result": "Marksman's rifle",
+      "fields": {
+        "range": "36\"",
+        "shots": "1",
+        "damage": "0",
+        "traits": "Heavy"
+      }
+    },
+    {
+      "result": "Military rifle",
+      "fields": {
+        "range": "24\"",
+        "shots": "1",
+        "damage": "0",
+        "traits": "-"
+      }
+    },
+    {
+      "result": "Needle rifle",
+      "fields": {
+        "range": "18\"",
+        "shots": "2",
+        "damage": "0",
+        "traits": "Critical"
+      }
+    },
+    {
+      "result": "Plasma rifle",
+      "fields": {
+        "range": "20\"",
+        "shots": "2",
+        "damage": "1",
+        "traits": "Focused, Piercing"
+      }
+    },
+    {
+      "result": "Power claw",
+      "fields": {
+        "range": "Brawl",
+        "shots": "-",
+        "damage": "3",
+        "traits": "Melee, Clumsy"
+      }
+    },
+    {
+      "result": "Rattle gun",
+      "fields": {
+        "range": "24\"",
+        "shots": "3",
+        "damage": "0",
+        "traits": "Heavy"
+      }
+    },
+    {
+      "result": "Ripper sword",
+      "fields": {
+        "range": "Brawl",
+        "shots": "-",
+        "damage": "1",
+        "traits": "Melee"
+      }
+    },
+    {
+      "result": "Scrap pistol",
+      "fields": {
+        "range": "9\"",
+        "shots": "1",
+        "damage": "0",
+        "traits": "Pistol"
+      }
+    },
+    {
+      "result": "Shatter axe",
+      "fields": {
+        "range": "Brawl",
+        "shots": "-",
+        "damage": "2",
+        "traits": "Melee"
+      }
+    },
+    {
+      "result": "Shell gun",
+      "fields": {
+        "range": "30\"",
+        "shots": "2",
+        "damage": "0",
+        "traits": "Heavy, Area"
+      }
+    },
+    {
+      "result": "Shotgun",
+      "fields": {
+        "range": "12\"",
+        "shots": "2",
+        "damage": "1",
+        "traits": "Focused"
+      }
+    },
+    {
+      "result": "Suppression maul",
+      "fields": {
+        "range": "Brawl",
+        "shots": "-",
+        "damage": "1",
+        "traits": "Melee, Impact"
+      }
+    }
+  ],
+  "verified": false
+}

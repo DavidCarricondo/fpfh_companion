@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { emptySheet } from '../../engine/campaign'
 import type { Campaign, LogEntry } from '../../store/types'
 import { logToMarkdown, markdownFileName } from './markdown'
 
@@ -7,9 +8,10 @@ const campaign: Campaign = {
   name: 'Nova Rest',
   createdAt: '2026-11-01T10:00:00.000Z',
   updatedAt: '2026-11-01T10:00:00.000Z',
-  schemaVersion: 1,
+  schemaVersion: 2,
   turn: 7,
-  settings: { crewSize: 6, difficulty: 'normal', storyTrack: false, battleEvents: false },
+  settings: { crewSize: 6, difficulty: 'normal', storyTrack: false, battleEvents: false, automation: false },
+  ...emptySheet(),
 }
 
 let seq = 0
