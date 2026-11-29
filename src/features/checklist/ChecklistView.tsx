@@ -24,6 +24,10 @@ import { useUiStore } from '../../store/ui'
 import { LogList } from '../log/LogList'
 import { TablePanel } from '../tables/TablePanel'
 import { flagLabel } from './flags'
+import { STATE_FLAGS } from '../../engine/automation'
+import { CheckPanel } from '../checks/CheckPanel'
+import { PhaseCards } from '../automation/PhaseCards'
+import { StepWidget } from '../automation/StepWidgets'
 import { StepItem } from './StepItem'
 import { useTurnFlags } from './useTurnFlags'
 
@@ -53,9 +57,10 @@ export function ChecklistView({ campaign, turn, phases, extraFlags = [] }: Props
   const isTablet = useMediaQuery(TABLET_UP)
   const [sheetOpen, setSheetOpen] = useState(false)
 
-  const askFlags = [...new Set([...flagsForSteps(steps), ...extraFlags])].filter(
-    (f) => !DERIVED_FLAGS.includes(f),
-  )
+  const fromSheet = campaign.settings.automation ? STATE_FLAGS : []
+  const usedFlags = [...new Set([...flagsForSteps(steps), ...extraFlags])]
+  const askFlags = usedFlags.filter((f) => !DERIVED_FLAGS.includes(f) && !fromSheet.includes(f))
+  const sheetFlags = usedFlags.filter((f) => fromSheet.includes(f))
   const { done, total } = phaseProgress(steps, flags, progress.checked, ctx)
   const active = steps.find((s) => s.id === activeId)
   const activeTable = active ? (lastTable[active.id] ?? active.tables?.[0]) : undefined
@@ -99,6 +104,17 @@ export function ChecklistView({ campaign, turn, phases, extraFlags = [] }: Props
           </div>
         )}
       </div>
+      <StepWidget key={`widget:${active.id}`} campaign={campaign} turn={turn} step={active} flags={flags} />
+      {active.check && campaign.settings.automation && (
+        <CheckPanel
+          key={`check:${active.id}`}
+          campaign={campaign}
+          turn={turn}
+          step={active}
+          {...(progress.tasks ? { tasks: progress.tasks } : {})}
+          flags={flags}
+        />
+      )}
       {activeTable ? (
         <TablePanel
           key={`${active.id}:${activeTable}`}
@@ -112,7 +128,11 @@ export function ChecklistView({ campaign, turn, phases, extraFlags = [] }: Props
           }
         />
       ) : (
-        <p className="text-slate-400">Este paso no tiene tabla: márcalo en la lista cuando lo hayas hecho.</p>
+        !(active.check && campaign.settings.automation) && (
+          <p className="text-slate-400">
+            Este paso no tiene tabla: márcalo en la lista cuando lo hayas hecho.
+          </p>
+        )
       )}
     </div>
   ) : (
@@ -139,6 +159,35 @@ export function ChecklistView({ campaign, turn, phases, extraFlags = [] }: Props
             Ocultar no aplicables
           </label>
         </div>
+
+        <PhaseCards
+          campaign={campaign}
+          turn={turn}
+          phases={phases}
+          steps={steps}
+          progress={progress}
+          flags={flags}
+          onOpenStep={(id) => {
+            const step = steps.find((x) => x.id === id)
+            if (step) activate(step)
+          }}
+        />
+
+        {sheetFlags.length > 0 && (
+          <div className="flex flex-wrap gap-1.5" aria-label="Deducido de la hoja">
+            {sheetFlags.map((f) => (
+              <span
+                key={f}
+                title="Deducido de la hoja de campaña"
+                className={`rounded-full border px-2.5 py-1 text-xs ${
+                  flags[f] ? 'border-emerald-700 text-emerald-200' : 'border-slate-700 text-slate-400'
+                }`}
+              >
+                {flagLabel(f)} {flags[f] ? 'Sí' : 'No'}
+              </span>
+            ))}
+          </div>
+        )}
 
         {askFlags.length > 0 && (
           <fieldset className="space-y-1 rounded-lg border border-slate-800 p-3">

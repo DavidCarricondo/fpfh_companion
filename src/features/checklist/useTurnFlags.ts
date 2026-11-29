@@ -1,10 +1,14 @@
 import { steps as allSteps } from '../../content'
+import { stateFlags } from '../../engine/automation'
 import { derivedFlags, phaseProgress, stepsForPhases } from '../../engine/steps'
 import type { StepPhase } from '../../engine/types'
 import { emptyProgress, progressKey, useAppStore } from '../../store/campaign'
 import type { Campaign } from '../../store/types'
 
-/** Progreso del turno y flags efectivos (manuales + derivados de ajustes y turno). */
+/**
+ * Progreso del turno y flags efectivos: manuales + derivados de ajustes y turno + (v2, con
+ * automatismos) deducidos de la hoja de campaña, que mandan sobre lo marcado a mano.
+ */
 export function useTurnFlags(campaign: Campaign, turn: number) {
   const progress =
     useAppStore((s) => s.progress[progressKey(campaign.id, turn)]) ?? emptyProgress(campaign.id, turn)
@@ -16,6 +20,7 @@ export function useTurnFlags(campaign: Campaign, turn: number) {
       battleEvents: campaign.settings.battleEvents,
       hasVictoryCondition: !!campaign.settings.victory?.trim(),
     }),
+    ...(campaign.settings.automation ? stateFlags(campaign) : {}),
   }
   return { progress, flags }
 }

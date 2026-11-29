@@ -136,6 +136,102 @@ describe('operaciones de la hoja', () => {
   })
 })
 
+describe('descripciones y errores de la hoja', () => {
+  it('describe cada tipo de cambio', () => {
+    const world = { id: 'w', name: 'Nova', traits: [], licence: 'none' as const, invaded: false }
+    const base = sheet({
+      worlds: [world],
+      rivals: [{ id: 'r', name: 'Krag', enemyType: 'Gangers', worldId: 'w', tracked: false }],
+      patrons: [{ id: 'p', type: 'Corporation', worldId: 'w', persistent: false }],
+      crew: [character('a', 'Twitch', { isLeader: true })],
+    })
+    const r = runOps(base, [
+      { op: 'updateShip', patch: { name: 'Lucky', type: 'Scout', components: ['Database'] } },
+      {
+        op: 'updateWorld',
+        id: 'w',
+        patch: { name: 'Nova Rest', traits: ['Busy markets'], invaded: true, notes: 'x' },
+      },
+      { op: 'setCurrentWorld', id: 'w' },
+      { op: 'updateRival', id: 'r', patch: { name: 'Krag el Rojo' } },
+      {
+        op: 'updatePatron',
+        id: 'p',
+        patch: { name: 'Mr. X', job: { dangerPay: 1, timeTurns: 1, deadlineTurn: 4 } },
+      },
+      { op: 'setQuest', quest: { active: true, questRumors: 0, finaleNext: false, offWorld: false } },
+      { op: 'setQuest', quest: { active: true, questRumors: 2, finaleNext: true, offWorld: true } },
+      { op: 'setFlavor', flavor: { metThrough: 'A previous job', characterizedAs: 'Starport scum' } },
+      { op: 'updateSettings', patch: { victory: 'Play 20 campaign turns' } },
+      {
+        op: 'updateCharacter',
+        id: 'a',
+        patch: {
+          isLeader: false,
+          training: ['Pilot Training'],
+          notes: 'n',
+          botUpgrades: ['speed'],
+          class: 'Soldier',
+        },
+      },
+      { op: 'adjustCharacter', id: 'a', field: 'upgradesBought', amount: 1 },
+      { op: 'updateItem', itemId: 's1', patch: { name: 'Blade+' } },
+      { op: 'setInvaded', worldId: 'w', warBonus: 0 },
+      { op: 'setInvaded', worldId: 'w', warBonus: null },
+      { op: 'setFlavor', flavor: null },
+      { op: 'removeRival', id: 'r' },
+      { op: 'removePatron', id: 'p' },
+      { op: 'removeWorld', id: 'w' },
+      { op: 'setShip', ship: null },
+    ])
+    expect(r.lines).toEqual([
+      'Nave: nombre Nova → Lucky, tipo Scout, componentes: Database',
+      'Mundo Nova Rest: nombre Nova → Nova Rest, rasgos: Busy markets, invadido, notas',
+      'Mundo actual: Nova Rest',
+      'Rival editado: Krag el Rojo',
+      'Patrón editado: Mr. X',
+      'Empieza una Quest',
+      'Quest: 2 Quest Rumors, la próxima es la final, en otro mundo',
+      'Tripulación: A previous job · Starport scum',
+      'Ajustes de la campaña actualizados',
+      'Twitch: Class — → Soldier, deja de ser el Líder, Advanced Training: Pilot Training, notas, mejoras de Bot',
+      'Twitch: mejoras 0 → 1',
+      'Objeto editado: Blade+',
+      'Invasión de Nova Rest: bonus de guerra +0',
+      'Deja de seguirse la invasión de Nova Rest',
+      'Sin descripción',
+      'Rival eliminado: Krag el Rojo',
+      'Patrón eliminado: Mr. X',
+      'Mundo quitado: Nova Rest',
+      'Nave perdida',
+    ])
+    expect(runOps(r.next, [{ op: 'setQuest', quest: null }]).lines).toEqual(['Quest terminada'])
+    expect(runOps(base, [{ op: 'setShip', ship: { ...base.ship! } }]).lines).toEqual([])
+  })
+
+  it('errores por referencias que no existen', () => {
+    const s = sheet()
+    const bad: SheetOp[] = [
+      { op: 'updateShip', patch: { name: 'x' } },
+      { op: 'updateCharacter', id: 'x', patch: {} },
+      { op: 'removeCharacter', id: 'x' },
+      { op: 'moveItem', itemId: 'x' },
+      { op: 'updateItem', itemId: 'x', patch: {} },
+      { op: 'removeItem', itemId: 'x' },
+      { op: 'removeWorld', id: 'x' },
+      { op: 'setCurrentWorld', id: 'x' },
+      { op: 'updateRival', id: 'x', patch: {} },
+      { op: 'removeRival', id: 'x' },
+      { op: 'removePatron', id: 'x' },
+      { op: 'addCharacter', character: s.crew[0]! },
+    ]
+    for (const o of bad)
+      expect(() => runOps(sheet({ ship: o.op === 'updateShip' ? undefined : s.ship }), [o]), o.op).toThrow(
+        SheetError,
+      )
+  })
+})
+
 describe('solapes de parches (deshacer entradas antiguas)', () => {
   const p = (base: CampaignSheet, ops: SheetOp[]) => runOps(base, ops).patch
 

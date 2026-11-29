@@ -11,6 +11,7 @@ import { carryOverFlags, nextFreeSlot, slotCount } from '../engine/steps'
 import { emptySheet } from '../engine/campaign'
 import { patchesOverlap, revertPatch } from '../engine/patches'
 import { runOps, type SheetOp } from '../engine/sheet'
+import type { TaskId } from '../engine/checks'
 import { ulid } from '../lib/ulid'
 import type { StepDef, StepPhase, TableDef } from '../engine/types'
 import {
@@ -18,6 +19,7 @@ import {
   type Campaign,
   type CampaignData,
   type CampaignSettings,
+  type LogCheck,
   type LogEntry,
   type TurnProgress,
 } from './types'
@@ -57,6 +59,20 @@ export interface ApplySheetInput {
   note?: string
 }
 
+export interface ConfirmCheckInput {
+  campaignId: string
+  turn: number
+  phase?: StepPhase
+  step?: StepDef
+  /** Marca la siguiente casilla libre del paso. */
+  markStep?: boolean
+  check: LogCheck
+  /** Línea del diario (fórmula y resultado). */
+  text: string
+  ops?: readonly SheetOp[]
+  note?: string
+}
+
 export interface AppActions {
   createCampaign(input: { name: string; settings: CampaignSettings }): string
   renameCampaign(id: string, name: string): void
@@ -70,6 +86,16 @@ export interface AppActions {
   setFlag(input: { campaignId: string; turn: number; flag: string; label: string; value: boolean }): void
   /** Devuelve el id de la entrada creada. */
   confirmRoll(input: ConfirmRollInput): string
+  /** Anota un check (v2) con su efecto en la hoja. Devuelve el id de la entrada. */
+  confirmCheck(input: ConfirmCheckInput): string
+  /** Tarea de un tripulante este turno (F2.14); null la quita. */
+  setTask(input: {
+    campaignId: string
+    turn: number
+    characterId: string
+    task: TaskId | null
+    label: string
+  }): void
   addNote(input: { campaignId: string; turn: number; phase?: StepPhase; text: string }): string
   /**
    * Cambia la hoja de campaña (v2) con operaciones del motor y lo anota en el diario con su
@@ -334,6 +360,62 @@ export const useAppStore = create<AppStore>()(
           touch(s, campaignId)
         })
         return e.id
+      },
+
+      confirmCheck(input) {
+        const { campaignId, turn, step } = input
+        const campaign = get().campaigns[campaignId]
+        const applied = input.ops?.length && campaign ? runOps(campaign, input.ops) : undefined
+        const changed = applied && applied.patch.forward.length > 0 ? applied : undefined
+        const e = entry({
+          campaignId,
+          turn,
+          ...(input.phase ? { phase: input.phase } : step ? { phase: step.phase } : {}),
+          ...(step ? { stepId: step.id } : {}),
+          kind: 'roll',
+          check: input.check,
+          text: input.text + (changed ? ` — ${changed.lines.join(' · ')}` : ''),
+          ...(input.note?.trim() ? { note: input.note.trim() } : {}),
+          ...(changed ? { patch: changed.patch } : {}),
+        })
+        set((s) => {
+          if (changed) s.campaigns[campaignId] = { ...changed.next, updatedAt: env.now() }
+          if (step && input.markStep) {
+            const c = s.campaigns[campaignId]
+            const p = ensureProgress(s, campaignId, turn)
+            const ctx = { crewSize: c?.settings.crewSize ?? 6 }
+            const slot = nextFreeSlot(step, p.checked, ctx)
+            if (slot !== undefined && slot < slotCount(step, ctx)) {
+              ;(p.checked[step.id] ??= [])[slot] = true
+              e.checkedSlot = { stepId: step.id, slot }
+            }
+          }
+          s.log.push(e)
+          touch(s, campaignId)
+        })
+        return e.id
+      },
+
+      setTask({ campaignId, turn, characterId, task, label }) {
+        set((s) => {
+          const p = ensureProgress(s, campaignId, turn)
+          const current = p.tasks?.[characterId]
+          if ((current ?? null) === task) return
+          const tasks = { ...p.tasks }
+          if (task) tasks[characterId] = task
+          else delete tasks[characterId]
+          p.tasks = tasks
+          s.log.push(
+            entry({
+              campaignId,
+              turn,
+              phase: 'world',
+              kind: 'state-change',
+              text: label,
+            }),
+          )
+          touch(s, campaignId)
+        })
       },
 
       addNote({ campaignId, turn, phase, text }) {

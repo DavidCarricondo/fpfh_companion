@@ -5,6 +5,7 @@
 import { STARS, rosterOf, type CampaignSheet, type Quest, type VictoryCounter } from '../../engine/campaign'
 import { STAR_LABELS, VICTORY_LABELS, type SheetOp } from '../../engine/sheet'
 import { Card, NumberField, Row, TextField, Toggle } from './fields'
+import { findVictoryCondition, VICTORY_CONDITIONS, victoryProgress } from '../../engine/automation'
 
 interface TabProps {
   sheet: CampaignSheet
@@ -22,6 +23,7 @@ export function ProgressTab({ sheet, apply }: TabProps) {
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <Card title="Condición de victoria">
+        <VictoryPicker sheet={sheet} apply={apply} />
         <TextField
           label="Condición de victoria"
           placeholder="Sin condición de victoria"
@@ -191,6 +193,49 @@ export function ProgressTab({ sheet, apply }: TabProps) {
           Desactívalos para jugar como en la v1.
         </p>
       </Card>
+    </div>
+  )
+}
+
+function VictoryPicker({ sheet, apply }: TabProps) {
+  const known = findVictoryCondition(sheet.settings.victory)
+  const progress = victoryProgress(sheet)
+  return (
+    <div className="space-y-2">
+      <select
+        aria-label="Condición de victoria del libro"
+        value={known?.id ?? ''}
+        onChange={(e) => {
+          const v = VICTORY_CONDITIONS.find((x) => x.id === e.target.value)
+          apply([{ op: 'updateSettings', patch: { victory: v?.label } }])
+        }}
+        className="field w-full"
+      >
+        <option value="">
+          {sheet.settings.victory && !known ? 'Condición propia (texto)' : 'Sin condición de victoria'}
+        </option>
+        {VICTORY_CONDITIONS.map((v) => (
+          <option key={v.id} value={v.id}>
+            {v.label}
+          </option>
+        ))}
+      </select>
+      {progress && (
+        <div className="space-y-1">
+          <p className="text-sm">
+            {progress.value} / {progress.condition.target}
+            {progress.done && (
+              <span className="ml-2 font-semibold text-emerald-300">¡Conseguida! (Elite Rank, p.65)</span>
+            )}
+          </p>
+          <div className="h-2 overflow-hidden rounded bg-slate-800" aria-hidden>
+            <div
+              className="h-full bg-accent"
+              style={{ width: `${(100 * progress.value) / progress.condition.target}%` }}
+            />
+          </div>
+        </div>
+      )}
     </div>
   )
 }

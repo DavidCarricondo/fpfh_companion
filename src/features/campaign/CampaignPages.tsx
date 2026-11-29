@@ -17,6 +17,8 @@ import { exportBackup, needsBackup } from '../backup/exportBackup'
 import { NewTurnDialog } from './NewTurnDialog'
 import { ResourceBar } from '../sheet/ResourceBar'
 import { CreationCrewPanel } from './CreationCrewPanel'
+import { warnings } from '../../engine/automation'
+import { progressKey } from '../../store/campaign'
 import { SheetView } from '../sheet/SheetPage'
 
 const sub = ({ isActive }: { isActive: boolean }) =>
@@ -78,8 +80,28 @@ function CampaignShell({
           {actions?.(campaign)}
         </div>
       </div>
+      {campaign.settings.automation && <Warnings campaign={campaign} />}
       {children(campaign)}
     </div>
+  )
+}
+
+/** Avisos preventivos (F2.17). */
+function Warnings({ campaign }: { campaign: Campaign }) {
+  const traveling = useAppStore((s) => !!s.progress[progressKey(campaign.id, campaign.turn)]?.flags.traveling)
+  const list = warnings(campaign, { traveling })
+  if (list.length === 0) return null
+  return (
+    <ul className="flex flex-wrap gap-2" aria-label="Avisos">
+      {list.map((w) => (
+        <li
+          key={w}
+          className="rounded-full border border-amber-800 bg-amber-950/40 px-3 py-1 text-xs text-amber-200"
+        >
+          {w}
+        </li>
+      ))}
+    </ul>
   )
 }
 

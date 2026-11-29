@@ -161,6 +161,12 @@ export const turnProgressSchema = z.object({
   turn: z.number().int().min(0),
   checked: z.record(z.string(), z.array(z.boolean())),
   flags: z.record(z.string(), z.boolean()),
+  tasks: z
+    .record(
+      z.string(),
+      z.enum(['find-patron', 'train', 'trade', 'recruit', 'explore', 'track', 'repair', 'decoy']),
+    )
+    .optional(),
 })
 
 export const logEntrySchema = z.object({
@@ -180,6 +186,17 @@ export const logEntrySchema = z.object({
       total: z.number().int(),
       modifiers: z.array(z.object({ value: z.number().int(), label: z.string() })).optional(),
       rowIndex: z.number().int().min(0),
+      source: z.enum(['manual', 'auto']),
+    })
+    .optional(),
+  check: z
+    .object({
+      id: z.string(),
+      dice: z.array(z.number().int()),
+      natural: z.number().int().optional(),
+      total: z.number().int(),
+      modifiers: z.array(z.object({ value: z.number().int(), label: z.string() })).optional(),
+      success: z.boolean().optional(),
       source: z.enum(['manual', 'auto']),
     })
     .optional(),

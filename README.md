@@ -44,3 +44,4 @@ Cloudflare Pages + Access, instalación en la tablet y archivo único: [docs/DEP
 | M5 Pulido                | Hecho: Ajustes (tema claro, letra grande, pantalla encendida), offline, iconos, archivo único, despliegue preparado (falta conectar la cuenta de Cloudflare) |
 | M6 Hoja de campaña       | Hecho: modelo v2 + migración, hoja con edición registrada y deshacer por parches, referencia de especies y equipo (10 tablas nuevas sin verificar)           |
 | M7 Efectos               | Hecho: efectos tipados en las filas frecuentes, vista previa al confirmar y deshacer; creación guiada (tripulación, Líder, reparto, nave)                    |
+| M8 Checks y automatismos | Hecho: 23 checks con modificadores a la vista, flags deducidos, inicio del Mundo, tareas, XP y mejoras, compras, avisos y progreso de victoria               |

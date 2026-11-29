@@ -4,6 +4,7 @@
  */
 import type { CampaignSheet } from '../engine/campaign'
 import type { StatePatch } from '../engine/patches'
+import type { TaskId } from '../engine/checks'
 import type { Modifier } from '../engine/lookup'
 import type { StepPhase } from '../engine/types'
 
@@ -31,6 +32,8 @@ export interface TurnProgress {
   /** Casillas marcadas por paso (una por tripulante, ronda o baja en los pasos repetibles). */
   checked: Record<string, boolean[]>
   flags: Record<string, boolean>
+  /** v2: tarea de cada tripulante este turno (F2.14). */
+  tasks?: Record<string, TaskId>
 }
 
 export interface LogRoll {
@@ -46,6 +49,17 @@ export interface LogRoll {
   source: 'manual' | 'auto'
 }
 
+/** Tirada de un check (v2, F2.7): sin tabla, con su fórmula y resultado. */
+export interface LogCheck {
+  id: string
+  dice: number[]
+  natural?: number
+  total: number
+  modifiers?: Modifier[]
+  success?: boolean
+  source: 'manual' | 'auto'
+}
+
 export interface LogEntry {
   id: string
   campaignId: string
@@ -56,6 +70,7 @@ export interface LogEntry {
   at: string
   kind: 'roll' | 'step-done' | 'note' | 'state-change' | 'battle'
   roll?: LogRoll
+  check?: LogCheck
   text: string
   note?: string
   undone?: boolean
