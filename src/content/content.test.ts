@@ -11,20 +11,6 @@ import { getTable, glossary, steps, tables } from './index'
 const rollable = tables.filter((t) => t.dice)
 const cases = rollable.flatMap((t) => (t.columns ?? [undefined]).map((c) => ({ table: t, column: c?.id })))
 
-/** Referencia de equipo de v2 (p.50-62), transcrita en M6: el usuario la marca al revisarla. */
-const V2_REFERENCE = [
-  'weapons',
-  'weapon-traits',
-  'gun-mods',
-  'gun-sights',
-  'consumables',
-  'protective-devices',
-  'implants',
-  'utility-devices',
-  'on-board-items',
-  'ship-components',
-]
-
 describe('contenido', () => {
   it('hay tablas, pasos y glosario cargados', () => {
     expect(tables.length).toBeGreaterThan(0)
@@ -33,8 +19,8 @@ describe('contenido', () => {
     expect(glossary.length).toBeGreaterThan(0)
   })
 
-  it('todas las tablas v1 están verificadas (las de referencia de v2 esperan revisión)', () => {
-    expect(tables.filter((t) => !t.verified && !V2_REFERENCE.includes(t.id)).map((t) => t.id)).toEqual([])
+  it('todas las tablas están verificadas', () => {
+    expect(tables.filter((t) => !t.verified).map((t) => t.id)).toEqual([])
   })
 
   it.each(cases.map((c) => [`${c.table.id}${c.column ? `:${c.column}` : ''}`, c] as const))(
