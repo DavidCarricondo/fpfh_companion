@@ -6,29 +6,15 @@
   "dice": "D100",
   "group": "loot",
   "rows": [
-    {
-      "range": [1, 20],
-      "result": "Needle Rifle"
-    },
-    {
-      "range": [21, 45],
-      "result": "Plasma Rifle"
-    },
-    {
-      "range": [46, 60],
-      "result": "Fury Rifle"
-    },
-    {
-      "range": [61, 75],
-      "result": "Shell Gun"
-    },
+    { "range": [1, 20], "result": "Needle Rifle", "effects": [{ "type": "addItem", "kind": "weapon" }] },
+    { "range": [21, 45], "result": "Plasma Rifle", "effects": [{ "type": "addItem", "kind": "weapon" }] },
+    { "range": [46, 60], "result": "Fury Rifle", "effects": [{ "type": "addItem", "kind": "weapon" }] },
+    { "range": [61, 75], "result": "Shell Gun", "effects": [{ "type": "addItem", "kind": "weapon" }] },
     {
       "range": [76, 90],
-      "result": "Cling Fire Pistol"
+      "result": "Cling Fire Pistol",
+      "effects": [{ "type": "addItem", "kind": "weapon" }]
     },
-    {
-      "range": [91, 100],
-      "result": "Hand Flamer"
-    }
+    { "range": [91, 100], "result": "Hand Flamer", "effects": [{ "type": "addItem", "kind": "weapon" }] }
   ]
 }

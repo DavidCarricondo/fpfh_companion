@@ -1,5 +1,7 @@
 /** Etiquetas de la hoja de campaña (español; términos del libro en inglés). */
-import type { CharacterStatus, CharacterType, ItemKind } from '../../engine/campaign'
+import type { CharacterType, ItemKind } from '../../engine/campaign'
+
+export { STATUS_LABELS } from '../../engine/sheet'
 
 export const ITEM_KIND_LABELS: Record<ItemKind, string> = {
   weapon: 'Arma',
@@ -8,14 +10,6 @@ export const ITEM_KIND_LABELS: Record<ItemKind, string> = {
   consumable: 'Consumible',
   implant: 'Implante',
   'ship-part': 'Pieza de nave',
-}
-
-export const STATUS_LABELS: Record<CharacterStatus, string> = {
-  active: 'En activo',
-  'sick-bay': 'Sick Bay',
-  suspended: 'Suspendido',
-  dead: 'Muerto',
-  left: 'Se marchó',
 }
 
 export const TYPE_LABELS: Record<CharacterType, string> = {

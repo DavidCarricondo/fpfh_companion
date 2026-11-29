@@ -10,32 +10,38 @@
     {
       "range": [1, 10],
       "result": "Documents",
-      "detail": "1 Rumor"
+      "detail": "1 Rumor",
+      "effects": [{ "type": "rumors", "amount": 1 }]
     },
     {
       "range": [11, 20],
       "result": "Data Files",
-      "detail": "2 Rumors"
+      "detail": "2 Rumors",
+      "effects": [{ "type": "rumors", "amount": 2 }]
     },
     {
       "range": [21, 25],
       "result": "Scrap",
-      "detail": "3 credits"
+      "detail": "3 credits",
+      "effects": [{ "type": "credits", "amount": 3 }]
     },
     {
       "range": [26, 40],
       "result": "Cargo Crate",
-      "detail": "1D6 credits"
+      "detail": "1D6 credits",
+      "effects": [{ "type": "credits", "amount": "1D6" }]
     },
     {
       "range": [41, 55],
       "result": "Valuable Materials",
-      "detail": "1D6+2 credits"
+      "detail": "1D6+2 credits",
+      "effects": [{ "type": "credits", "amount": "1D6+2" }]
     },
     {
       "range": [56, 70],
       "result": "Rare Substance",
-      "detail": "Roll 2D6. Receive credits equal to highest roll."
+      "detail": "Roll 2D6. Receive credits equal to highest roll.",
+      "effects": [{ "type": "credits", "amount": "2D6 keep highest" }]
     },
     {
       "range": [71, 85],
@@ -50,12 +56,14 @@
     {
       "range": [91, 95],
       "result": "Mysterious Items",
-      "detail": "2 story points"
+      "detail": "2 story points",
+      "effects": [{ "type": "storyPoints", "amount": 2 }]
     },
     {
       "range": [96, 100],
       "result": "Personal Item",
-      "detail": "3 story points"
+      "detail": "3 story points",
+      "effects": [{ "type": "storyPoints", "amount": 3 }]
     }
   ]
 }

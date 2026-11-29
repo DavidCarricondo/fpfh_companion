@@ -11,7 +11,8 @@
     {
       "range": [1, 3],
       "result": "All this endless violence is depressing you.",
-      "detail": "The character refuses to participate in any battle during the next campaign turn (except for an Invasion battle). Get +1 story point, as they get a new perspective on life. K'Erin are unaffected by this."
+      "detail": "The character refuses to participate in any battle during the next campaign turn (except for an Invasion battle). Get +1 story point, as they get a new perspective on life. K'Erin are unaffected by this.",
+      "effects": [{ "type": "storyPoints", "amount": 1 }]
     },
     {
       "range": [4, 6],
@@ -21,7 +22,8 @@
     {
       "range": [7, 10],
       "result": "You make some local friends.",
-      "detail": "The character earns +1 XP."
+      "detail": "The character earns +1 XP.",
+      "effects": [{ "type": "xp", "amount": 1 }]
     },
     {
       "range": [11, 12],
@@ -31,7 +33,8 @@
     {
       "range": [13, 15],
       "result": "You get a letter from home.",
-      "detail": "The character earns +1 XP. Roll 1D6. On a 5-6 you immediately receive a Quest."
+      "detail": "The character earns +1 XP. Roll 1D6. On a 5-6 you immediately receive a Quest.",
+      "effects": [{ "type": "xp", "amount": 1 }]
     },
     {
       "range": [16, 19],
@@ -52,12 +55,7 @@
       "range": [27, 29],
       "result": "You are not sure you are really the same person any longer.",
       "detail": "Roll on the Motivation Table (p.26) and change to that motivation. You do not receive any items or resources, but if the new motivation would have any ability score bonuses, earn +1 XP for each +1 ability score you would have received normally. If you roll the current motivation, the character becomes particularly self-assured. Earn +1 story point.",
-      "next": [
-        {
-          "tableId": "motivation",
-          "label": "Roll Motivation"
-        }
-      ]
+      "next": [{ "tableId": "motivation", "label": "Roll Motivation" }]
     },
     {
       "range": [30, 33],
@@ -67,12 +65,14 @@
     {
       "range": [34, 38],
       "result": "Overhear something useful.",
-      "detail": "Earn 1 Quest Rumor."
+      "detail": "Earn 1 Quest Rumor.",
+      "effects": [{ "type": "rumors", "amount": 1 }]
     },
     {
       "range": [39, 41],
       "result": "Earn a little on the side.",
-      "detail": "Receive +2 credits."
+      "detail": "Receive +2 credits.",
+      "effects": [{ "type": "credits", "amount": 2 }]
     },
     {
       "range": [42, 45],
@@ -82,12 +82,14 @@
     {
       "range": [46, 48],
       "result": "Time spent exercising is never wasted.",
-      "detail": "Earn +2 XP."
+      "detail": "Earn +2 XP.",
+      "effects": [{ "type": "xp", "amount": 2 }]
     },
     {
       "range": [49, 51],
       "result": "You pick up an unusual hobby.",
-      "detail": "Earn +1 story point and the character talks about it constantly. If the character is Swift or Precursor, they also earn +2 XP."
+      "detail": "Earn +1 story point and the character talks about it constantly. If the character is Swift or Precursor, they also earn +2 XP.",
+      "effects": [{ "type": "storyPoints", "amount": 1 }]
     },
     {
       "range": [52, 55],
@@ -97,7 +99,8 @@
     {
       "range": [56, 59],
       "result": "You've had time to reflect on your adventures.",
-      "detail": "Earn +1D3 XP."
+      "detail": "Earn +1D3 XP.",
+      "effects": [{ "type": "xp", "amount": "1D3" }]
     },
     {
       "range": [60, 62],
@@ -107,28 +110,29 @@
     {
       "range": [63, 66],
       "result": "You get hurt while working on the ship.",
-      "detail": "Spend one campaign turn in Sick Bay, and the ship takes 1 Hull Point damage."
+      "detail": "Spend one campaign turn in Sick Bay, and the ship takes 1 Hull Point damage.",
+      "effects": [
+        { "type": "sickBay", "turns": 1 },
+        { "type": "hullDamage", "amount": 1 }
+      ]
     },
     {
       "range": [67, 68],
       "result": "You have finally found true love in this bleak universe.",
-      "detail": "If the character's motivation was True Love, they earn +1D6 XP. Regardless, get +1 story point."
+      "detail": "If the character's motivation was True Love, they earn +1D6 XP. Regardless, get +1 story point.",
+      "effects": [{ "type": "storyPoints", "amount": 1 }]
     },
     {
       "range": [69, 71],
       "result": "A personal enemy has tracked you down.",
-      "detail": "Add a Rival. If this character leaves your crew, the Rival also leaves."
+      "detail": "Add a Rival. If this character leaves your crew, the Rival also leaves.",
+      "effects": [{ "type": "addRival" }]
     },
     {
       "range": [72, 75],
       "result": "Someone has sent you a gift.",
       "detail": "Roll once on the Loot Table (p.131).",
-      "next": [
-        {
-          "tableId": "loot",
-          "label": "Roll Loot"
-        }
-      ]
+      "next": [{ "tableId": "loot", "label": "Roll Loot" }]
     },
     {
       "range": [76, 78],
@@ -138,12 +142,14 @@
     {
       "range": [79, 82],
       "result": "You know someone who knows someone.",
-      "detail": "Add a Patron."
+      "detail": "Add a Patron.",
+      "effects": [{ "type": "addPatron" }]
     },
     {
       "range": [83, 84],
       "result": "Maybe you are leading a charmed existence?",
-      "detail": "Add +1 Luck."
+      "detail": "Add +1 Luck.",
+      "effects": [{ "type": "stat", "stat": "luck", "amount": 1 }]
     },
     {
       "range": [85, 87],
@@ -153,7 +159,8 @@
     {
       "range": [88, 91],
       "result": "They don't make them like they used to.",
-      "detail": "A random item carried by the character is damaged, and must be Repaired before it can be used again. Engineers are not affected by this event."
+      "detail": "A random item carried by the character is damaged, and must be Repaired before it can be used again. Engineers are not affected by this event.",
+      "effects": [{ "type": "damageItem" }]
     },
     {
       "range": [92, 94],

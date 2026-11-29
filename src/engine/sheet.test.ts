@@ -1,50 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { emptySheet, emptyStats, type CampaignSheet, type Character, type Item } from './campaign'
+import type { CampaignSheet } from './campaign'
+import { character, item, sheet } from './fixtures'
 import { patchesOverlap, revertPatch } from './patches'
 import { formatStat, runOps, SheetError, type SheetOp } from './sheet'
-
-const item = (id: string, name = id, over: Partial<Item> = {}): Item => ({
-  id,
-  name,
-  kind: 'weapon',
-  damaged: false,
-  ...over,
-})
-
-export const character = (id: string, name: string, over: Partial<Character> = {}): Character => ({
-  id,
-  name,
-  isLeader: false,
-  type: 'human',
-  species: 'Baseline Human',
-  stats: { ...emptyStats(), reactions: 1, speed: 4, toughness: 3 },
-  xp: 0,
-  upgradesBought: 0,
-  equipment: [],
-  sickBayTurns: 0,
-  training: [],
-  status: 'active',
-  ...over,
-})
-
-export const sheet = (over: Partial<CampaignSheet> = {}): CampaignSheet => ({
-  turn: 3,
-  settings: { crewSize: 6, difficulty: 'normal', storyTrack: false, battleEvents: false, automation: true },
-  ...emptySheet(),
-  credits: 10,
-  crew: [character('a', 'Twitch'), character('b', 'Simon', { equipment: [item('w1', 'Colony Rifle')] })],
-  stash: [item('s1', 'Blade')],
-  ship: {
-    name: 'Nova',
-    type: 'Worn freighter',
-    hullMax: 30,
-    hullDamage: 0,
-    debt: 22,
-    traits: [],
-    components: [],
-  },
-  ...over,
-})
 
 /** Aplicar y revertir deja el estado idéntico (spec §12.2, efectos y deshacer). */
 function roundTrip(base: CampaignSheet, ops: SheetOp[]) {

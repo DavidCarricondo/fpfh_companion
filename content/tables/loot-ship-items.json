@@ -6,81 +6,36 @@
   "dice": "D100",
   "group": "loot",
   "rows": [
-    {
-      "range": [1, 4],
-      "result": "Analyzer"
-    },
+    { "range": [1, 4], "result": "Analyzer", "effects": [{ "type": "addItem", "kind": "gadget" }] },
     {
       "range": [5, 11],
-      "result": "Colonist Ration Packs"
+      "result": "Colonist Ration Packs",
+      "effects": [{ "type": "addItem", "kind": "gadget" }]
     },
-    {
-      "range": [12, 17],
-      "result": "Duplicator"
-    },
-    {
-      "range": [18, 24],
-      "result": "Fake ID"
-    },
-    {
-      "range": [25, 31],
-      "result": "Fixer"
-    },
+    { "range": [12, 17], "result": "Duplicator", "effects": [{ "type": "addItem", "kind": "gadget" }] },
+    { "range": [18, 24], "result": "Fake ID", "effects": [{ "type": "addItem", "kind": "gadget" }] },
+    { "range": [25, 31], "result": "Fixer", "effects": [{ "type": "addItem", "kind": "gadget" }] },
     {
       "range": [32, 34],
-      "result": "Genetic Reconfiguration Kit"
+      "result": "Genetic Reconfiguration Kit",
+      "effects": [{ "type": "addItem", "kind": "gadget" }]
     },
-    {
-      "range": [35, 39],
-      "result": "Loaded Dice"
-    },
-    {
-      "range": [40, 44],
-      "result": "Lucky Dice"
-    },
-    {
-      "range": [45, 48],
-      "result": "Mk II Translator"
-    },
-    {
-      "range": [49, 56],
-      "result": "Med-patch"
-    },
-    {
-      "range": [57, 60],
-      "result": "Meditation Orb"
-    },
-    {
-      "range": [61, 67],
-      "result": "Nano-doc"
-    },
+    { "range": [35, 39], "result": "Loaded Dice", "effects": [{ "type": "addItem", "kind": "gadget" }] },
+    { "range": [40, 44], "result": "Lucky Dice", "effects": [{ "type": "addItem", "kind": "gadget" }] },
+    { "range": [45, 48], "result": "Mk II Translator", "effects": [{ "type": "addItem", "kind": "gadget" }] },
+    { "range": [49, 56], "result": "Med-patch", "effects": [{ "type": "addItem", "kind": "gadget" }] },
+    { "range": [57, 60], "result": "Meditation Orb", "effects": [{ "type": "addItem", "kind": "gadget" }] },
+    { "range": [61, 67], "result": "Nano-doc", "effects": [{ "type": "addItem", "kind": "gadget" }] },
     {
       "range": [68, 71],
-      "result": "Novelty Stuffed Animal"
+      "result": "Novelty Stuffed Animal",
+      "effects": [{ "type": "addItem", "kind": "gadget" }]
     },
-    {
-      "range": [72, 74],
-      "result": "Purifier"
-    },
-    {
-      "range": [75, 78],
-      "result": "Repair Bot"
-    },
-    {
-      "range": [79, 83],
-      "result": "Sector Permit"
-    },
-    {
-      "range": [84, 91],
-      "result": "Spare Parts"
-    },
-    {
-      "range": [92, 96],
-      "result": "Teach-Bot"
-    },
-    {
-      "range": [97, 100],
-      "result": "Transcender"
-    }
+    { "range": [72, 74], "result": "Purifier", "effects": [{ "type": "addItem", "kind": "gadget" }] },
+    { "range": [75, 78], "result": "Repair Bot", "effects": [{ "type": "addItem", "kind": "gadget" }] },
+    { "range": [79, 83], "result": "Sector Permit", "effects": [{ "type": "addItem", "kind": "gadget" }] },
+    { "range": [84, 91], "result": "Spare Parts", "effects": [{ "type": "addItem", "kind": "gadget" }] },
+    { "range": [92, 96], "result": "Teach-Bot", "effects": [{ "type": "addItem", "kind": "gadget" }] },
+    { "range": [97, 100], "result": "Transcender", "effects": [{ "type": "addItem", "kind": "gadget" }] }
   ]
 }

@@ -7,29 +7,15 @@
   "group": "loot",
   "aliases": ["Consumables Table"],
   "rows": [
-    {
-      "range": [1, 20],
-      "result": "Booster Pills"
-    },
-    {
-      "range": [21, 30],
-      "result": "Combat Serum"
-    },
+    { "range": [1, 20], "result": "Booster Pills", "effects": [{ "type": "addItem", "kind": "consumable" }] },
+    { "range": [21, 30], "result": "Combat Serum", "effects": [{ "type": "addItem", "kind": "consumable" }] },
     {
       "range": [31, 40],
-      "result": "Kiranin Crystals"
+      "result": "Kiranin Crystals",
+      "effects": [{ "type": "addItem", "kind": "consumable" }]
     },
-    {
-      "range": [41, 55],
-      "result": "Rage Out"
-    },
-    {
-      "range": [56, 70],
-      "result": "Still"
-    },
-    {
-      "range": [71, 100],
-      "result": "Stim-pack"
-    }
+    { "range": [41, 55], "result": "Rage Out", "effects": [{ "type": "addItem", "kind": "consumable" }] },
+    { "range": [56, 70], "result": "Still", "effects": [{ "type": "addItem", "kind": "consumable" }] },
+    { "range": [71, 100], "result": "Stim-pack", "effects": [{ "type": "addItem", "kind": "consumable" }] }
   ]
 }

@@ -4,6 +4,7 @@
  */
 import { z } from 'zod'
 import { normalizeDice } from '../engine/dice'
+import type { EffectDef } from '../engine/effects'
 import type { Condition, GlossaryTerm, StepDef, TableDef } from '../engine/types'
 
 const int = z.number().int()
@@ -40,6 +41,38 @@ export const nextRollSchema = z.strictObject({
 })
 
 export const effectSchema = z.looseObject({ type: z.string() })
+
+const amount = z.union([int, z.string().min(1)])
+const itemKind = z.enum(['weapon', 'gear', 'gadget', 'consumable', 'implant', 'ship-part'])
+/** Forma exacta de cada efecto conocido (src/engine/effects.ts). La valida `validate:content`. */
+export const effectDefSchema = z.discriminatedUnion('type', [
+  z.strictObject({ type: z.literal('credits'), amount }),
+  z.strictObject({ type: z.literal('storyPoints'), amount }),
+  z.strictObject({ type: z.literal('rumors'), amount }),
+  z.strictObject({ type: z.literal('debt'), amount }),
+  z.strictObject({ type: z.literal('hullDamage'), amount }),
+  z.strictObject({ type: z.literal('xp'), amount }),
+  z.strictObject({ type: z.literal('xpAll'), amount }),
+  z.strictObject({
+    type: z.literal('stat'),
+    stat: z.enum(['reactions', 'speed', 'combat', 'toughness', 'savvy', 'luck']),
+    amount: int,
+  }),
+  z.strictObject({ type: z.literal('sickBay'), turns: amount }),
+  z.strictObject({ type: z.literal('death') }),
+  z.strictObject({ type: z.literal('damageItem') }),
+  z.strictObject({ type: z.literal('damageAllEquipment') }),
+  z.strictObject({ type: z.literal('loseEquipment') }),
+  z.strictObject({ type: z.literal('addRival') }),
+  z.strictObject({ type: z.literal('addPatron') }),
+  z.strictObject({ type: z.literal('addItem'), kind: itemKind, name: z.string().min(1).optional() }),
+  z.strictObject({
+    type: z.literal('profile'),
+    crewType: z.enum(['human', 'primary-alien', 'bot', 'strange']),
+  }),
+  z.strictObject({ type: z.literal('origin'), field: z.enum(['background', 'motivation', 'class']) }),
+  z.strictObject({ type: z.literal('ship') }),
+])
 
 export const tableRowSchema = z.strictObject({
   range: z.union([rangeSchema, z.record(z.string(), rangeSchema)]).optional(),
@@ -166,3 +199,4 @@ export type _TableMatches = Assert<Equals<ParsedTable['rows'], TableDef['rows']>
 export type _StepMatches = Assert<Equals<z.infer<typeof stepSchema>, StepDef>>
 export type _GlossaryMatches = Assert<Equals<z.infer<typeof glossaryTermSchema>, GlossaryTerm>>
 export const _tableAssignable = (t: ParsedTable): TableDef => t
+export type _EffectMatches = Assert<Equals<z.infer<typeof effectDefSchema>, EffectDef>>

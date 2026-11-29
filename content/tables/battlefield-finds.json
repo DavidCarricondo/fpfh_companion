@@ -17,17 +17,13 @@
       "range": [16, 25],
       "result": "Usable goods",
       "detail": "Roll on the Consumables Table in the \"Loot\" chapter of the rules. You receive 1 dosage of the item indicated.",
-      "next": [
-        {
-          "tableId": "loot-consumables",
-          "label": "Roll Consumables"
-        }
-      ]
+      "next": [{ "tableId": "loot-consumables", "label": "Roll Consumables" }]
     },
     {
       "range": [26, 35],
       "result": "Curious data stick / Invasion Evidence",
-      "detail": "You obtain a Quest Rumor. If the enemy is an Invasion Threat, you instead find Invasion Evidence: earn +1 credit, and add +1 when checking for Invasion in the next step."
+      "detail": "You obtain a Quest Rumor. If the enemy is an Invasion Threat, you instead find Invasion Evidence: earn +1 credit, and add +1 when checking for Invasion in the next step.",
+      "effects": [{ "type": "rumors", "amount": 1 }]
     },
     {
       "range": [36, 45],
@@ -42,17 +38,14 @@
     {
       "range": [61, 75],
       "result": "Debris",
-      "detail": "1D3 credits' worth on the scrap market."
+      "detail": "1D3 credits' worth on the scrap market.",
+      "effects": [{ "type": "credits", "amount": "1D3" }]
     },
     {
       "range": [76, 90],
       "result": "Vital info / Invasion Evidence",
       "detail": "Turn in this information to get a Corporate Patron automatically on this world. If the enemy is an Invasion Threat, you instead find Invasion Evidence; if so, earn +1 credit and add +1 when checking for Invasion in the next step."
     },
-    {
-      "range": [91, 100],
-      "result": "Nothing of value",
-      "detail": "…not one thing!"
-    }
+    { "range": [91, 100], "result": "Nothing of value", "detail": "…not one thing!" }
   ]
 }

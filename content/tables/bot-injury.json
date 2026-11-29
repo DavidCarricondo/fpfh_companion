@@ -11,26 +11,30 @@
     {
       "range": [1, 5],
       "result": "Obliterated",
-      "detail": "Destroyed, and all carried equipment is damaged."
+      "detail": "Destroyed, and all carried equipment is damaged.",
+      "effects": [{ "type": "death" }, { "type": "damageAllEquipment" }]
     },
-    { "range": [6, 15], "result": "Destroyed", "detail": "Destroyed" },
+    { "range": [6, 15], "result": "Destroyed", "detail": "Destroyed", "effects": [{ "type": "death" }] },
     {
       "range": [16, 30],
       "result": "Equipment loss",
       "detail": "Random carried item is damaged",
-      "fields": { "repairTime": 0 }
+      "fields": { "repairTime": 0 },
+      "effects": [{ "type": "damageItem" }]
     },
     {
       "range": [31, 45],
       "result": "Severe damage",
       "detail": "No long-term effect",
-      "fields": { "repairTime": "1D6" }
+      "fields": { "repairTime": "1D6" },
+      "effects": [{ "type": "sickBay", "turns": "1D6" }]
     },
     {
       "range": [46, 65],
       "result": "Minor damage",
       "detail": "No long-term effect",
-      "fields": { "repairTime": 1 }
+      "fields": { "repairTime": 1 },
+      "effects": [{ "type": "sickBay", "turns": 1 }]
     },
     { "range": [66, 100], "result": "Just a few dents", "detail": "No long-term effect" }
   ]

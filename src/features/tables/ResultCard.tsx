@@ -1,6 +1,7 @@
 /**
  * Tarjeta de resultado (spec §7 ResultCard, F1.12, F1.14).
  */
+import type { ReactNode } from 'react'
 import { formatBreakdown, type RollResolution } from '../../engine/lookup'
 import type { TableDef, TableRow } from '../../engine/types'
 import { formatRange } from '../../components/format'
@@ -38,6 +39,10 @@ interface Props {
   onNoteChange(note: string): void
   onConfirm(): void
   onFollow(index: number): void
+  /** Bloque extra antes de confirmar (efectos en la hoja, v2). */
+  extra?: ReactNode
+  /** Falta algo para poder confirmar (p. ej. elegir tripulante). */
+  confirmBlocked?: boolean
 }
 
 export function ResultCard({
@@ -49,6 +54,8 @@ export function ResultCard({
   onNoteChange,
   onConfirm,
   onFollow,
+  extra,
+  confirmBlocked = false,
 }: Props) {
   const { row, range } = res.match
   const mustConfirm = canConfirm && !confirmed
@@ -98,6 +105,8 @@ export function ResultCard({
         </div>
       )}
 
+      {canConfirm && extra}
+
       {canConfirm && (
         <div className="space-y-2">
           <label className="block text-sm text-slate-400">
@@ -110,7 +119,12 @@ export function ResultCard({
               className="field mt-1 block w-full py-2"
             />
           </label>
-          <button type="button" className="btn-primary w-full" disabled={confirmed} onClick={onConfirm}>
+          <button
+            type="button"
+            className="btn-primary w-full"
+            disabled={confirmed || confirmBlocked}
+            onClick={onConfirm}
+          >
             {confirmed ? '✓ Anotado en el diario' : 'Confirmar'}
           </button>
         </div>

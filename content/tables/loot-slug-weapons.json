@@ -6,61 +6,19 @@
   "dice": "D100",
   "group": "loot",
   "rows": [
-    {
-      "range": [1, 5],
-      "result": "Hold Out Pistol"
-    },
-    {
-      "range": [6, 13],
-      "result": "Hand Gun"
-    },
-    {
-      "range": [14, 18],
-      "result": "Scrap Pistol"
-    },
-    {
-      "range": [19, 26],
-      "result": "Machine Pistol"
-    },
-    {
-      "range": [27, 32],
-      "result": "Duelling Pistol"
-    },
-    {
-      "range": [33, 37],
-      "result": "Hand Cannon"
-    },
-    {
-      "range": [38, 46],
-      "result": "Colony Rifle"
-    },
-    {
-      "range": [47, 56],
-      "result": "Military Rifle"
-    },
-    {
-      "range": [57, 65],
-      "result": "Shotgun"
-    },
-    {
-      "range": [66, 70],
-      "result": "Flak Gun"
-    },
-    {
-      "range": [71, 78],
-      "result": "Hunting Rifle"
-    },
-    {
-      "range": [79, 83],
-      "result": "Marksman's Rifle"
-    },
-    {
-      "range": [84, 92],
-      "result": "Auto Rifle"
-    },
-    {
-      "range": [93, 100],
-      "result": "Rattle Gun"
-    }
+    { "range": [1, 5], "result": "Hold Out Pistol", "effects": [{ "type": "addItem", "kind": "weapon" }] },
+    { "range": [6, 13], "result": "Hand Gun", "effects": [{ "type": "addItem", "kind": "weapon" }] },
+    { "range": [14, 18], "result": "Scrap Pistol", "effects": [{ "type": "addItem", "kind": "weapon" }] },
+    { "range": [19, 26], "result": "Machine Pistol", "effects": [{ "type": "addItem", "kind": "weapon" }] },
+    { "range": [27, 32], "result": "Duelling Pistol", "effects": [{ "type": "addItem", "kind": "weapon" }] },
+    { "range": [33, 37], "result": "Hand Cannon", "effects": [{ "type": "addItem", "kind": "weapon" }] },
+    { "range": [38, 46], "result": "Colony Rifle", "effects": [{ "type": "addItem", "kind": "weapon" }] },
+    { "range": [47, 56], "result": "Military Rifle", "effects": [{ "type": "addItem", "kind": "weapon" }] },
+    { "range": [57, 65], "result": "Shotgun", "effects": [{ "type": "addItem", "kind": "weapon" }] },
+    { "range": [66, 70], "result": "Flak Gun", "effects": [{ "type": "addItem", "kind": "weapon" }] },
+    { "range": [71, 78], "result": "Hunting Rifle", "effects": [{ "type": "addItem", "kind": "weapon" }] },
+    { "range": [79, 83], "result": "Marksman's Rifle", "effects": [{ "type": "addItem", "kind": "weapon" }] },
+    { "range": [84, 92], "result": "Auto Rifle", "effects": [{ "type": "addItem", "kind": "weapon" }] },
+    { "range": [93, 100], "result": "Rattle Gun", "effects": [{ "type": "addItem", "kind": "weapon" }] }
   ]
 }

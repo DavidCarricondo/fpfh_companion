@@ -41,6 +41,8 @@ export interface ConfirmRollInput {
   source: 'manual' | 'auto'
   note?: string
   parentId?: string
+  /** v2: cambios de la hoja que produce el resultado (efectos de la fila). Se deshacen con la tirada. */
+  ops?: readonly SheetOp[]
 }
 
 export interface ApplySheetInput {
@@ -291,6 +293,9 @@ export const useAppStore = create<AppStore>()(
 
       confirmRoll(input) {
         const { campaignId, turn, step, table, resolution: res } = input
+        const campaign = get().campaigns[campaignId]
+        const applied = input.ops?.length && campaign ? runOps(campaign, input.ops) : undefined
+        const changed = applied && applied.patch.forward.length > 0 ? applied : undefined
         const e = entry({
           campaignId,
           turn,
@@ -307,12 +312,14 @@ export const useAppStore = create<AppStore>()(
             rowIndex: res.match.rowIndex,
             source: input.source,
           },
-          text: formatRollLine(table, res),
+          text: formatRollLine(table, res) + (changed ? ` — ${changed.lines.join(' · ')}` : ''),
           ...(input.note?.trim() ? { note: input.note.trim() } : {}),
           ...(input.parentId ? { parentId: input.parentId } : {}),
           contentVersion,
+          ...(changed ? { patch: changed.patch } : {}),
         })
         set((s) => {
+          if (changed) s.campaigns[campaignId] = { ...changed.next, updatedAt: env.now() }
           if (step && input.markStep) {
             const c = s.campaigns[campaignId]
             const p = ensureProgress(s, campaignId, turn)

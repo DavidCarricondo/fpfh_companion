@@ -20,7 +20,8 @@
       "result": "Baseline Human",
       "page": 15,
       "detail": "They are the only character type that can exceed 1 point of Luck. Roll once on each of the Background, Motivation, and Class Tables.",
-      "fields": { "reactions": 1, "speed": "4\"", "combat": "+0", "toughness": 3, "savvy": "+0" }
+      "fields": { "reactions": 1, "speed": "4\"", "combat": "+0", "toughness": 3, "savvy": "+0" },
+      "effects": [{ "type": "profile", "crewType": "human" }]
     },
     {
       "range": [61, 80],
@@ -33,7 +34,8 @@
       "result": "Bot",
       "page": 15,
       "detail": "Bots do not make any rolls on the character creation tables. They use the Bot Injury Table, receive a 6+ Armor Saving Throw, do not earn XP (upgraded with credits instead), cannot benefit from implants or consumables in battle, and cannot be the subject of a Character Event.",
-      "fields": { "reactions": 2, "speed": "4\"", "combat": "+1", "toughness": 4, "savvy": "+2" }
+      "fields": { "reactions": 2, "speed": "4\"", "combat": "+1", "toughness": 4, "savvy": "+2" },
+      "effects": [{ "type": "profile", "crewType": "bot" }]
     },
     {
       "range": [91, 100],

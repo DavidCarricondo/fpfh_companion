@@ -16,6 +16,7 @@ import { downloadText } from '../../lib/download'
 import { exportBackup, needsBackup } from '../backup/exportBackup'
 import { NewTurnDialog } from './NewTurnDialog'
 import { ResourceBar } from '../sheet/ResourceBar'
+import { CreationCrewPanel } from './CreationCrewPanel'
 import { SheetView } from '../sheet/SheetPage'
 
 const sub = ({ isActive }: { isActive: boolean }) =>
@@ -85,7 +86,12 @@ function CampaignShell({
 export function CreationPage() {
   return (
     <CampaignShell>
-      {(c) => <ChecklistView key={c.id} campaign={c} turn={CREATION_TURN} phases={['creation']} />}
+      {(c) => (
+        <>
+          {c.settings.automation && <CreationCrewPanel campaign={c} />}
+          <ChecklistView key={c.id} campaign={c} turn={CREATION_TURN} phases={['creation']} />
+        </>
+      )}
     </CampaignShell>
   )
 }

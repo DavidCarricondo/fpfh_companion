@@ -98,6 +98,14 @@ const SHIP_LABELS: Record<ShipCounter, string> = {
   hullMax: 'Hull Points',
 }
 
+export const STATUS_LABELS: Record<Character['status'], string> = {
+  active: 'En activo',
+  'sick-bay': 'Sick Bay',
+  suspended: 'Suspendido',
+  dead: 'Muerto',
+  left: 'Se marchó',
+}
+
 export const VICTORY_LABELS: Record<VictoryCounter, string> = {
   battlesWon: 'batallas ganadas',
   questsCompleted: 'Quests completadas',
@@ -366,9 +374,10 @@ function describeCharPatch(before: Character, after: Character): string {
     ['class', 'Class'],
     ['xp', 'XP'],
     ['sickBayTurns', 'Sick Bay'],
-    ['status', 'estado'],
     ['upgradesBought', 'mejoras'],
   ]
+  if (before.status !== after.status)
+    parts.push(`${STATUS_LABELS[before.status]} → ${STATUS_LABELS[after.status]}`)
   for (const [f, label] of fields) {
     if (before[f] !== after[f])
       parts.push(`${label} ${String(before[f] ?? '—')} → ${String(after[f] ?? '—')}`)

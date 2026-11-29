@@ -5,7 +5,8 @@
 import type { z } from 'zod'
 import { diceRange } from '../engine/dice'
 import type { GlossaryTerm, Range, StepDef, TableDef } from '../engine/types'
-import { glossaryFileSchema, stepFileSchema, tableSchema } from './schema'
+import { isDiceFormula } from '../engine/dice'
+import { effectDefSchema, glossaryFileSchema, stepFileSchema, tableSchema } from './schema'
 
 export interface RawFile {
   /** Ruta relativa, para los mensajes. */
@@ -193,7 +194,32 @@ export function validateContent(raw: RawContent, opts: ValidateOptions = {}): Va
     }
   }
 
-  // 4. Referencias
+  // 4. Efectos (v2): forma de cada tipo y fórmulas de dados legibles
+  for (const { file, table } of tables) {
+    table.rows.forEach((row, i) => {
+      row.effects?.forEach((e, j) => {
+        const r = effectDefSchema.safeParse(e)
+        if (!r.success) {
+          for (const iss of r.error.issues)
+            errors.push({
+              file,
+              message: `rows.${i}.effects.${j}${iss.path.length ? '.' + iss.path.join('.') : ''}: ${iss.message}`,
+            })
+          return
+        }
+        const d = r.data
+        const amounts =
+          'amount' in d ? [d.amount] : 'turns' in d ? [d.turns] : d.type === 'ship' ? [row.fields?.debt] : []
+        for (const a of amounts)
+          if (typeof a === 'string' && !isDiceFormula(a))
+            errors.push({ file, message: `rows.${i}.effects.${j}: cantidad no válida "${a}"` })
+        if (d.type === 'ship' && (row.fields?.hull === undefined || row.fields.debt === undefined))
+          errors.push({ file, message: `rows.${i}.effects.${j}: "ship" necesita los campos hull y debt` })
+      })
+    })
+  }
+
+  // 5. Referencias
   const tableById = new Map(tables.map((x) => [x.table.id, x.table]))
   for (const { file, table } of tables) {
     table.rows.forEach((row, i) => {
@@ -236,7 +262,7 @@ export function validateContent(raw: RawContent, opts: ValidateOptions = {}): Va
     }
   }
 
-  // 5. Ciclos sin salida
+  // 6. Ciclos sin salida
   for (const id of tablesWithoutExit(tables.map((x) => x.table))) {
     const file = tables.find((x) => x.table.id === id)!.file
     errors.push({ file, message: 'el encadenado forma un bucle sin salida: ninguna fila termina la cadena' })

@@ -26,12 +26,14 @@
     {
       "range": [13, 16],
       "result": "You've made friends among the locals.",
-      "detail": "+1 story point."
+      "detail": "+1 story point.",
+      "effects": [{ "type": "storyPoints", "amount": 1 }]
     },
     {
       "range": [17, 20],
       "result": "You managed to mouth off to the wrong people.",
-      "detail": "Add a Rival."
+      "detail": "Add a Rival.",
+      "effects": [{ "type": "addRival" }]
     },
     {
       "range": [21, 23],
@@ -42,22 +44,19 @@
       "range": [24, 26],
       "result": "A shady character offers you a deal.",
       "detail": "Give him any one item of equipment, then roll on the Trade Table (p.79).",
-      "next": [
-        {
-          "tableId": "trade",
-          "label": "Roll Trade"
-        }
-      ]
+      "next": [{ "tableId": "trade", "label": "Roll Trade" }]
     },
     {
       "range": [27, 30],
       "result": "You sell off some cargo you acquired on the last planet.",
-      "detail": "Earn 1D6 credits."
+      "detail": "Earn 1D6 credits.",
+      "effects": [{ "type": "credits", "amount": "1D6" }]
     },
     {
       "range": [31, 35],
       "result": "One of the crew overheard something interesting.",
-      "detail": "Add 1 Rumor."
+      "detail": "Add 1 Rumor.",
+      "effects": [{ "type": "rumors", "amount": 1 }]
     },
     {
       "range": [36, 38],
@@ -73,12 +72,7 @@
       "range": [42, 44],
       "result": "An alien merchant offers you some strange device.",
       "detail": "If you want to buy it, pay 4 credits and then roll on the Loot Table.",
-      "next": [
-        {
-          "tableId": "loot",
-          "label": "Roll Loot"
-        }
-      ]
+      "next": [{ "tableId": "loot", "label": "Roll Loot" }]
     },
     {
       "range": [45, 48],
@@ -103,22 +97,26 @@
     {
       "range": [60, 63],
       "result": "You've made some business contacts.",
-      "detail": "Add a new Patron to the list of those known."
+      "detail": "Add a new Patron to the list of those known.",
+      "effects": [{ "type": "addPatron" }]
     },
     {
       "range": [64, 66],
       "result": "Recent events made for a good learning opportunity.",
-      "detail": "Every crew member receives +1 XP."
+      "detail": "Every crew member receives +1 XP.",
+      "effects": [{ "type": "xpAll", "amount": 1 }]
     },
     {
       "range": [67, 70],
       "result": "During routine maintenance, the gravitational adjuster got knocked out of alignment.",
-      "detail": "Your ship suffers 1D6 points of Hull Point damage."
+      "detail": "Your ship suffers 1D6 points of Hull Point damage.",
+      "effects": [{ "type": "hullDamage", "amount": "1D6" }]
     },
     {
       "range": [71, 74],
       "result": "The crew spends a night drinking, watching movies, and playing cards.",
-      "detail": "+1 story point."
+      "detail": "+1 story point.",
+      "effects": [{ "type": "storyPoints", "amount": 1 }]
     },
     {
       "range": [75, 78],
@@ -139,18 +137,13 @@
       "range": [85, 88],
       "result": "A bit of time on your hands",
       "detail": "The crew has a few days to do their own thing. Select two crew members at random and have each make a roll on the Exploration Table (p.80).",
-      "next": [
-        {
-          "tableId": "exploration",
-          "label": "Roll Exploration",
-          "times": 2
-        }
-      ]
+      "next": [{ "tableId": "exploration", "label": "Roll Exploration", "times": 2 }]
     },
     {
       "range": [89, 91],
       "result": "You got noticed by someone you'd rather avoid.",
-      "detail": "Add a Rival. If you currently are on a Quest, the next campaign turn is automatically a battle against the new Rival, and they will add +1 to the number of enemies."
+      "detail": "Add a Rival. If you currently are on a Quest, the next campaign turn is automatically a battle against the new Rival, and they will add +1 to the number of enemies.",
+      "effects": [{ "type": "addRival" }]
     },
     {
       "range": [92, 94],

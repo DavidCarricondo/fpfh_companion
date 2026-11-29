@@ -12,28 +12,19 @@
       "range": [1, 3],
       "result": "A personal weapon",
       "detail": "Roll once on the Low Tech Weapon Table (p.28).",
-      "next": [
-        {
-          "tableId": "low-tech-weapon",
-          "label": "Roll Low-tech Weapon"
-        }
-      ]
+      "next": [{ "tableId": "low-tech-weapon", "label": "Roll Low-tech Weapon" }]
     },
     {
       "range": [4, 6],
       "result": "Sell some cargo",
-      "detail": "Earn 2 credits."
+      "detail": "Earn 2 credits.",
+      "effects": [{ "type": "credits", "amount": 2 }]
     },
     {
       "range": [7, 9],
       "result": "Find something useful",
       "detail": "Roll once on the Gear Table (p.29).",
-      "next": [
-        {
-          "tableId": "gear",
-          "label": "Roll Gear"
-        }
-      ]
+      "next": [{ "tableId": "gear", "label": "Roll Gear" }]
     },
     {
       "range": [10, 11],
@@ -48,7 +39,8 @@
     {
       "range": [15, 18],
       "result": "Bits of scrap",
-      "detail": "You sell it on to an interested party, earning 1 credit of profit in the process."
+      "detail": "You sell it on to an interested party, earning 1 credit of profit in the process.",
+      "effects": [{ "type": "credits", "amount": 1 }]
     },
     {
       "range": [19, 22],
@@ -99,12 +91,7 @@
       "range": [45, 48],
       "result": "Something interesting",
       "detail": "Roll once on the Loot Table (p.131).",
-      "next": [
-        {
-          "tableId": "loot",
-          "label": "Roll Loot"
-        }
-      ]
+      "next": [{ "tableId": "loot", "label": "Roll Loot" }]
     },
     {
       "range": [49, 51],
@@ -114,7 +101,8 @@
     {
       "range": [52, 53],
       "result": "Spare parts",
-      "detail": "Add +1 when making a Repair attempt. If the roll is a natural 1, the Spare Parts are used up and must be erased from your roster."
+      "detail": "Add +1 when making a Repair attempt. If the roll is a natural 1, the Spare Parts are used up and must be erased from your roster.",
+      "effects": [{ "type": "addItem", "kind": "gadget" }]
     },
     {
       "range": [54, 55],
@@ -149,7 +137,8 @@
     {
       "range": [66, 69],
       "result": "Hot tip",
-      "detail": "Gain 1 Quest Rumor."
+      "detail": "Gain 1 Quest Rumor.",
+      "effects": [{ "type": "rumors", "amount": 1 }]
     },
     {
       "range": [70, 71],
@@ -170,40 +159,21 @@
       "range": [79, 81],
       "result": "A lot of blinking lights",
       "detail": "Roll once on the Gear subsection of the Loot Table (p.132).",
-      "next": [
-        {
-          "tableId": "loot-gear",
-          "label": "Roll Gear Subtable"
-        }
-      ]
+      "next": [{ "tableId": "loot-gear", "label": "Roll Gear Subtable" }]
     },
     {
       "range": [82, 86],
       "result": "\"Gently used\"",
       "detail": "Roll once on the Gear subsection of the Loot Table (p.132). The item is damaged and needs Repair.",
-      "next": [
-        {
-          "tableId": "loot-gear",
-          "label": "Roll Gear Subtable (damaged)"
-        }
-      ]
+      "next": [{ "tableId": "loot-gear", "label": "Roll Gear Subtable (damaged)" }]
     },
     {
       "range": [87, 91],
       "result": "\"Pre-owned\"",
       "detail": "Roll once on the Loot Table (p.131). The item is damaged and needs Repair.",
-      "next": [
-        {
-          "tableId": "loot",
-          "label": "Roll Loot (damaged)"
-        }
-      ]
+      "next": [{ "tableId": "loot", "label": "Roll Loot (damaged)" }]
     },
-    {
-      "range": [92, 95],
-      "result": "Medical reserves",
-      "detail": "Obtain 2 Stim-packs and 2 Med-patches."
-    },
+    { "range": [92, 95], "result": "Medical reserves", "detail": "Obtain 2 Stim-packs and 2 Med-patches." },
     {
       "range": [96, 100],
       "result": "Starship repair parts",

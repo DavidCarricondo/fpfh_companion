@@ -6,13 +6,11 @@
   "dice": "D100",
   "group": "loot",
   "rows": [
-    {
-      "range": [1, 60],
-      "result": "3 Frakk Grenades"
-    },
+    { "range": [1, 60], "result": "3 Frakk Grenades", "effects": [{ "type": "addItem", "kind": "weapon" }] },
     {
       "range": [61, 100],
-      "result": "3 Dazzle grenades"
+      "result": "3 Dazzle grenades",
+      "effects": [{ "type": "addItem", "kind": "weapon" }]
     }
   ]
 }
