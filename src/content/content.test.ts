@@ -19,7 +19,7 @@ describe('contenido', () => {
     expect(glossary.length).toBeGreaterThan(0)
   })
 
-  it('todas las tablas v1 están verificadas', () => {
+  it('todas las tablas están verificadas', () => {
     expect(tables.filter((t) => !t.verified).map((t) => t.id)).toEqual([])
   })
 

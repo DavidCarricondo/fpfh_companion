@@ -1,0 +1,42 @@
+{
+  "id": "gun-mods",
+  "name": "Gun Mods",
+  "page": 53,
+  "group": "equipment",
+  "notes": "Items from this list must be fitted to a non-melee, non-single shot weapon, and cannot be removed or reversed. A weapon can have only one mod.",
+  "rows": [
+    {
+      "result": "Assault blade",
+      "detail": "The weapon gains the Melee trait. Damage +1, and wins combat on a Draw. Non-Pistol only."
+    },
+    {
+      "result": "Beam light",
+      "detail": "When using the weapon in conditions of reduced visibility, increase visibility by +3\"."
+    },
+    {
+      "result": "Bipod",
+      "detail": "The weapon receives +1 to Hit at ranges over 8\" when Aiming or when firing from Cover. Non-Pistol only."
+    },
+    {
+      "result": "Hot shot pack",
+      "detail": "If fitted to a Blast Pistol, Blast Rifle, Hand Laser, or Infantry Laser, +1 Damage. Any natural 6 on the shooting dice causes an overheat, rendering the weapon inoperable for the rest of the fight."
+    },
+    {
+      "result": "Cyber-configurable Nano-sludge",
+      "detail": "The weapon receives a permanent +1 Hit bonus."
+    },
+    {
+      "result": "Stabilizer",
+      "detail": "Weapon may ignore Heavy trait."
+    },
+    {
+      "result": "Shock attachment",
+      "detail": "The weapon receives the Impact trait against targets within 8\"."
+    },
+    {
+      "result": "Upgrade kit",
+      "detail": "+2\" Range increase."
+    }
+  ],
+  "verified": true
+}

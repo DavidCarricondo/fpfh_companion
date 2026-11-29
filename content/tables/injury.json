@@ -8,37 +8,57 @@
   "fieldDefs": [{ "id": "sickBay", "label": "Campaign turns in Sick Bay" }],
   "notes": "Any character that became a casualty in the battle must roll on the Injury Table (Bot and Soulless characters use the Bot Injury Table instead). If a character was merely knocked out (from suffering 3 Stun results simultaneously), no roll is required. If a character with Luck would be slain through a roll on this table, they miraculously survive, but immediately lose ALL Luck points. Damaged equipment cannot be used until it has been Repaired (p.78).",
   "rows": [
-    { "range": [1, 5], "result": "Gruesome fate", "detail": "Dead, and all carried equipment is damaged." },
+    {
+      "range": [1, 5],
+      "result": "Gruesome fate",
+      "detail": "Dead, and all carried equipment is damaged.",
+      "effects": [{ "type": "death" }, { "type": "damageAllEquipment" }]
+    },
     {
       "range": [6, 15],
       "result": "Death or permanent injury",
-      "detail": "Dead, or removed from the campaign."
+      "detail": "Dead, or removed from the campaign.",
+      "effects": [{ "type": "death" }]
     },
     {
       "range": [16, 16],
       "result": "Miraculous escape",
-      "detail": "The character survives and receives +1 Luck, but all items carried are permanently lost."
+      "detail": "The character survives and receives +1 Luck, but all items carried are permanently lost.",
+      "effects": [{ "type": "stat", "stat": "luck", "amount": 1 }, { "type": "loseEquipment" }]
     },
-    { "range": [17, 30], "result": "Equipment loss", "detail": "Random carried item is damaged." },
+    {
+      "range": [17, 30],
+      "result": "Equipment loss",
+      "detail": "Random carried item is damaged.",
+      "effects": [{ "type": "damageItem" }]
+    },
     {
       "range": [31, 45],
       "result": "Crippling wound",
       "detail": "Require 1D6 credits of surgery immediately, or suffer -1 permanent reduction to highest of Speed or Toughness.",
-      "fields": { "sickBay": "1D6" }
+      "fields": { "sickBay": "1D6" },
+      "effects": [{ "type": "sickBay", "turns": "1D6" }]
     },
     {
       "range": [46, 54],
       "result": "Serious injury",
       "detail": "No long-term effect",
-      "fields": { "sickBay": "1D3+1" }
+      "fields": { "sickBay": "1D3+1" },
+      "effects": [{ "type": "sickBay", "turns": "1D3+1" }]
     },
     {
       "range": [55, 80],
       "result": "Minor injuries",
       "detail": "No long-term effect",
-      "fields": { "sickBay": 1 }
+      "fields": { "sickBay": 1 },
+      "effects": [{ "type": "sickBay", "turns": 1 }]
     },
     { "range": [81, 95], "result": "Knocked out", "detail": "No long-term effect" },
-    { "range": [96, 100], "result": "School of hard knocks", "detail": "Earn 1 XP." }
+    {
+      "range": [96, 100],
+      "result": "School of hard knocks",
+      "detail": "Earn 1 XP.",
+      "effects": [{ "type": "xp", "amount": 1 }]
+    }
   ]
 }

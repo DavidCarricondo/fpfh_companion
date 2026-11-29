@@ -1,0 +1,68 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { createMemoryRouter, RouterProvider } from 'react-router'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { routes } from '../../app/routes'
+import { resetAppStore, useAppStore } from '../../store/campaign'
+import { useUiStore } from '../../store/ui'
+
+const st = () => useAppStore.getState()
+
+beforeEach(() => {
+  resetAppStore()
+  useUiStore.setState({ toast: null, activeStep: {}, lastTable: {}, inapplicable: 'dim' })
+})
+
+function setup() {
+  const id = st().createCampaign({
+    name: 'Nova Rest',
+    settings: { crewSize: 6, difficulty: 'normal', storyTrack: false, battleEvents: false, automation: true },
+  })
+  const router = createMemoryRouter(routes, { initialEntries: [`/c/${id}/sheet`] })
+  render(<RouterProvider router={router} />)
+  return id
+}
+
+describe('hoja de campaña', () => {
+  it('añadir un tripulante con el perfil de su especie, equiparlo y deshacer', async () => {
+    const user = userEvent.setup()
+    const id = setup()
+    await user.click(await screen.findByRole('button', { name: 'Añadir tripulante' }))
+    const dialog = screen.getByRole('dialog')
+    await user.type(within(dialog).getByLabelText('Nombre'), 'Twitch')
+    await user.selectOptions(within(dialog).getByLabelText(/Especie/), "K'Erin")
+    await user.click(within(dialog).getByRole('button', { name: 'Guardar' }))
+
+    const c = st().campaigns[id]!.crew[0]!
+    expect(c).toMatchObject({ name: 'Twitch', species: "K'Erin", type: 'primary-alien' })
+    expect(c.stats).toMatchObject({ reactions: 1, speed: 4, toughness: 4 })
+    expect(st().log.at(-1)).toMatchObject({ kind: 'state-change', text: "Nuevo tripulante: Twitch (K'Erin)" })
+
+    // Objeto con perfil de referencia.
+    await user.type(screen.getByLabelText('Nombre del objeto', { selector: 'input' }), 'Hand gun')
+    await user.click(screen.getAllByRole('button', { name: 'Añadir' })[0]!)
+    expect(st().campaigns[id]!.crew[0]!.equipment[0]).toMatchObject({ name: 'Hand gun', kind: 'weapon' })
+    expect(screen.getByText('12" · Shots 1 · Damage 0 · Pistol')).toBeInTheDocument()
+
+    // Deshacer desde el aviso.
+    await user.click(screen.getByRole('button', { name: 'Deshacer' }))
+    expect(st().campaigns[id]!.crew[0]!.equipment).toEqual([])
+  })
+
+  it('recursos: un cambio = una entrada; la barra superior los muestra', async () => {
+    const user = userEvent.setup()
+    const id = setup()
+    await user.click(await screen.findByRole('button', { name: 'Créditos: 0' }))
+    const input = screen.getByRole('textbox', { name: 'Créditos' })
+    await user.clear(input)
+    await user.type(input, '12')
+    await user.click(screen.getByRole('button', { name: 'Aplicar' }))
+    expect(st().campaigns[id]!.credits).toBe(12)
+    expect(
+      st()
+        .log.filter((e) => e.kind === 'state-change')
+        .at(-1)!.text,
+    ).toBe('Créditos: 0 → 12')
+    expect(screen.getByRole('link', { name: /Recursos de la campaña/ })).toHaveTextContent('Créditos 12')
+  })
+})

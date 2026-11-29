@@ -70,7 +70,8 @@
       "section": "3A · Preparar el escenario",
       "title": "Nº de enemigos",
       "body": "Según tamaño de campaña + modificador Numbers de la tabla. −1 si llevas 2+ figuras menos de lo normal. Aplicar ajustes de dificultad.",
-      "page": [92, 93]
+      "page": [92, 93],
+      "check": "enemy-numbers"
     },
     {
       "id": "battle.setup.specialists",
@@ -95,6 +96,7 @@
       "title": "Individuo único",
       "body": "2D6 (+1 Interested Parties, +1 Hardcore); con 9+ se añade un [[Unique Individual]]. No con Invasión ni Roving Threats.",
       "page": [93, 94, 105],
+      "check": "unique-individual",
       "tables": ["unique-individuals"]
     },
     {
@@ -127,7 +129,8 @@
       "section": "3A · Preparar el escenario",
       "title": "Tomar la iniciativa",
       "body": "[[Seize the Initiative]]: 2D6 + mayor Savvy (+1 si te superan en número, modificadores del enemigo y dificultad). Con 10+, cada tripulante mueve o dispara (impacta solo con 6 natural).",
-      "page": 112
+      "page": 112,
+      "check": "seize-initiative"
     },
     {
       "id": "battle.round.reaction",

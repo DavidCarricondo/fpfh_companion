@@ -6,7 +6,13 @@ import { routes } from '../../app/routes'
 import { resetAppStore, useAppStore } from '../../store/campaign'
 import { DEFAULT_PREFS, sanitizePrefs, useUiStore } from '../../store/ui'
 
-const settings = { crewSize: 6, difficulty: 'normal', storyTrack: false, battleEvents: false } as const
+const settings = {
+  crewSize: 6,
+  difficulty: 'normal',
+  storyTrack: false,
+  battleEvents: false,
+  automation: false,
+} as const
 const renderAt = (path: string) =>
   render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: [path] })} />)
 

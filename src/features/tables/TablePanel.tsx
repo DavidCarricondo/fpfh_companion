@@ -7,6 +7,9 @@ import { formatDice, rollDice, type Rng } from '../../engine/dice'
 import { LookupError, resolveRoll, type RollResolution } from '../../engine/lookup'
 import type { StepDef, StepPhase, TableDef } from '../../engine/types'
 import { cryptoRng } from '../../lib/random'
+import { ulid } from '../../lib/ulid'
+import { asEffects, defaultTarget, effectNeeds, planEffects, type EffectChoices } from '../../engine/effects'
+import { EffectsBox } from './EffectsBox'
 import { DiceInput } from '../../components/DiceInput'
 import { draftFromFaces, emptyDraft, readDraft, type DiceDraft } from '../../components/diceDraft'
 import { formatPages } from '../../components/format'
@@ -103,8 +106,18 @@ interface RollViewProps {
   onFollow(res: RollResolution, index: number, parentId?: string): void
 }
 
+/** Ids provisionales para la vista previa (los reales se crean al confirmar). */
+function previewIds(): () => string {
+  let n = 0
+  return () => `preview-${++n}`
+}
+
+/** Fila de Baseline Human: perfil de las especies "As Baseline Human". */
+const baselineRow = () => getTable('crew-type')?.rows.find((r) => r.result === 'Baseline Human')
+
 function RollView({ table, pending, context, suggestColumn, rng, onFollow }: RollViewProps) {
   const confirmRoll = useAppStore((s) => s.confirmRoll)
+  const campaign = useAppStore((s) => (context ? s.campaigns[context.campaignId] : undefined))
   const undoEntry = useAppStore((s) => s.undoEntry)
   const showToast = useUiStore((s) => s.showToast)
 
@@ -142,6 +155,31 @@ function RollView({ table, pending, context, suggestColumn, rng, onFollow }: Rol
   }, [table, draft, modValue, modLabel, column])
   const res = outcome.res
 
+  // Efectos de la fila sobre la hoja (v2): las elecciones se reinician al cambiar de fila.
+  const row = res?.match.row
+  const effects = asEffects(row?.effects)
+  const auto = !!context && !!campaign?.settings.automation && effects.length > 0
+  const effKey = res ? `${table.id}:${res.match.rowIndex}` : ''
+  const [eff, setEff] = useState<{ key: string; choices: EffectChoices; enabled: boolean }>({
+    key: '',
+    choices: {},
+    enabled: true,
+  })
+  const effChoices: EffectChoices =
+    eff.key === effKey
+      ? eff.choices
+      : (() => {
+          const target = campaign ? defaultTarget(effects, campaign) : undefined
+          return target ? { target } : {}
+        })()
+  const effEnabled = eff.key === effKey ? eff.enabled : true
+  const buildPlan = (newId: () => string) =>
+    auto && row && campaign
+      ? planEffects(effects, { table, row, sheet: campaign, choices: effChoices, newId }, baselineRow())
+      : undefined
+  const effPlan = buildPlan(previewIds())
+  const effectsBlocked = !!effPlan && effEnabled && effPlan.missing.length > 0
+
   const resetConfirmation = () => {
     setConfirmedId(undefined)
     setNote('')
@@ -161,7 +199,8 @@ function RollView({ table, pending, context, suggestColumn, rng, onFollow }: Rol
   }
 
   const confirm = () => {
-    if (!context || !res) return
+    if (!context || !res || effectsBlocked) return
+    const ops = effEnabled ? buildPlan(ulid)?.ops : undefined
     const step = pending.parentId ? undefined : context.step
     const id = confirmRoll({
       campaignId: context.campaignId,
@@ -175,6 +214,7 @@ function RollView({ table, pending, context, suggestColumn, rng, onFollow }: Rol
       source,
       note,
       ...(pending.parentId ? { parentId: pending.parentId } : {}),
+      ...(ops?.length ? { ops } : {}),
     })
     setConfirmedId(id)
     showToast({
@@ -303,6 +343,24 @@ function RollView({ table, pending, context, suggestColumn, rng, onFollow }: Rol
                 onNoteChange={setNote}
                 onConfirm={confirm}
                 onFollow={(i) => onFollow(res, i, confirmed ? confirmedId : undefined)}
+                confirmBlocked={effectsBlocked}
+                extra={
+                  effPlan &&
+                  campaign &&
+                  row && (
+                    <EffectsBox
+                      campaign={campaign}
+                      needs={effectNeeds(effects, row)}
+                      plan={effPlan}
+                      choices={effChoices}
+                      onChoices={(choices) => setEff({ key: effKey, choices, enabled: effEnabled })}
+                      enabled={effEnabled}
+                      onEnabled={(enabled) => setEff({ key: effKey, choices: effChoices, enabled })}
+                      disabled={confirmed}
+                      rng={rng}
+                    />
+                  )
+                }
               />
             ) : (
               table.dice && (

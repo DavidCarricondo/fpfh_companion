@@ -13,6 +13,7 @@ const settings: CampaignSettings = {
   difficulty: 'normal',
   storyTrack: false,
   battleEvents: false,
+  automation: false,
 }
 const step: StepDef = {
   id: 'post.loot',

@@ -6,29 +6,11 @@
   "dice": "D100",
   "group": "loot",
   "rows": [
-    {
-      "range": [1, 20],
-      "result": "Hand Laser"
-    },
-    {
-      "range": [21, 35],
-      "result": "Beam Pistol"
-    },
-    {
-      "range": [36, 55],
-      "result": "Infantry Laser"
-    },
-    {
-      "range": [56, 70],
-      "result": "Blast Pistol"
-    },
-    {
-      "range": [71, 90],
-      "result": "Blast Rifle"
-    },
-    {
-      "range": [91, 100],
-      "result": "Hyper Blaster"
-    }
+    { "range": [1, 20], "result": "Hand Laser", "effects": [{ "type": "addItem", "kind": "weapon" }] },
+    { "range": [21, 35], "result": "Beam Pistol", "effects": [{ "type": "addItem", "kind": "weapon" }] },
+    { "range": [36, 55], "result": "Infantry Laser", "effects": [{ "type": "addItem", "kind": "weapon" }] },
+    { "range": [56, 70], "result": "Blast Pistol", "effects": [{ "type": "addItem", "kind": "weapon" }] },
+    { "range": [71, 90], "result": "Blast Rifle", "effects": [{ "type": "addItem", "kind": "weapon" }] },
+    { "range": [91, 100], "result": "Hyper Blaster", "effects": [{ "type": "addItem", "kind": "weapon" }] }
   ]
 }

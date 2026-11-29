@@ -10,6 +10,7 @@ const settings: CampaignSettings = {
   difficulty: 'normal',
   storyTrack: false,
   battleEvents: true,
+  automation: false,
 }
 
 const step = (over: Partial<StepDef> = {}): StepDef => ({
@@ -31,7 +32,14 @@ describe('store de campaña', () => {
 
   it('crear campaña: turno 1, progreso de creación y turno, entrada en el diario', () => {
     const id = st().createCampaign({ name: '  Nova  ', settings })
-    expect(st().campaigns[id]).toMatchObject({ name: 'Nova', turn: 1, schemaVersion: 1, settings })
+    expect(st().campaigns[id]).toMatchObject({
+      name: 'Nova',
+      turn: 1,
+      schemaVersion: 2,
+      settings,
+      crew: [],
+      credits: 0,
+    })
     expect(st().progress[progressKey(id, 0)]).toBeDefined()
     expect(progress(id)).toBeDefined()
     expect(st().log).toHaveLength(1)
@@ -287,5 +295,60 @@ describe('store de campaña', () => {
     ])
     st().deleteAll()
     expect(st()).toMatchObject({ campaigns: {}, progress: {}, log: [] })
+  })
+
+  it('hoja (v2): applySheet anota con parche y deshacer deja el estado idéntico', () => {
+    const id = st().createCampaign({ name: 'A', settings })
+    const before = st().campaigns[id]!
+    const eid = st().applySheet({
+      campaignId: id,
+      ops: [
+        { op: 'adjustCounter', counter: 'credits', amount: 5 },
+        { op: 'setCounter', counter: 'storyPoints', value: 3 },
+      ],
+    })!
+    expect(st().campaigns[id]).toMatchObject({ credits: 5, storyPoints: 3 })
+    const e = st().log.find((x) => x.id === eid)!
+    expect(e).toMatchObject({
+      kind: 'state-change',
+      text: 'Créditos: 0 → 5 · Puntos de historia: 0 → 3',
+      turn: 1,
+    })
+    expect(e.patch?.inverse.length).toBeGreaterThan(0)
+    expect(canUndo(st(), e)).toBe(true)
+    st().undoEntry(eid)
+    const { updatedAt: _a, ...after } = st().campaigns[id]!
+    const { updatedAt: _b, ...orig } = before
+    expect(after).toEqual(orig)
+    // Sin cambios: no hay entrada.
+    expect(
+      st().applySheet({ campaignId: id, ops: [{ op: 'setCounter', counter: 'credits', value: 0 }] }),
+    ).toBeUndefined()
+  })
+
+  it('hoja (v2): no se deshace una entrada si otra posterior tocó lo mismo', () => {
+    const id = st().createCampaign({ name: 'A', settings })
+    const first = st().applySheet({
+      campaignId: id,
+      ops: [{ op: 'adjustCounter', counter: 'credits', amount: 5 }],
+    })!
+    const other = st().applySheet({
+      campaignId: id,
+      ops: [{ op: 'adjustCounter', counter: 'rumors', amount: 1 }],
+    })!
+    const second = st().applySheet({
+      campaignId: id,
+      ops: [{ op: 'adjustCounter', counter: 'credits', amount: 2 }],
+    })!
+    const entry = (eid: string) => st().log.find((x) => x.id === eid)!
+    expect(canUndo(st(), entry(first))).toBe(false)
+    st().undoEntry(first)
+    expect(st().campaigns[id]!.credits).toBe(7)
+    expect(entry(first).undone).toBeUndefined()
+    // Lo que no choca sí se puede deshacer en cualquier orden.
+    expect(canUndo(st(), entry(other))).toBe(true)
+    st().undoEntry(second)
+    st().undoEntry(first)
+    expect(st().campaigns[id]).toMatchObject({ credits: 0, rumors: 1 })
   })
 })

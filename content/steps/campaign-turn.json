@@ -29,6 +29,7 @@
       "title": "Tirar para huir de la invasión",
       "body": "Tirar 2D6: 8+ para salir a salvo. Si fallas: solo puedes Asignar equipo y debes jugar una Batalla de invasión.",
       "page": 69,
+      "check": "flee-invasion",
       "when": {
         "flag": "invaded"
       }
@@ -101,6 +102,7 @@
       "title": "Rivales",
       "body": "Cada uno tira 1D6; con 5+ te sigue, si no se queda atrás.",
       "page": 72,
+      "check": "rival-follows",
       "when": {
         "flag": "traveling"
       }
@@ -123,6 +125,7 @@
       "title": "Licencia",
       "body": "1D6, con 5-6 hace falta Freelancer License (coste 1D6 créditos) o intentar falsificarla (1D6+Savvy 6+; un 1 natural = nuevo Rival).",
       "page": 72,
+      "check": "licence",
       "when": {
         "flag": "traveling"
       }
@@ -145,7 +148,8 @@
       "section": "2.1 Mantenimiento y reparaciones",
       "title": "Pagar mantenimiento",
       "body": "[[Upkeep]]: 1 crédito con 4-6 tripulantes, +1 por cada uno por encima de 6 (los de la enfermería no cuentan). Puedes vender objetos a 1 crédito cada uno. Por cada crédito que falte, un tripulante no hará tareas.",
-      "page": 76
+      "page": 76,
+      "check": "upkeep"
     },
     {
       "id": "world.upkeep.dismiss",
@@ -163,6 +167,7 @@
       "title": "Deuda de la nave",
       "body": "Pagar lo que quieras; si aún debes, sube +1 (+2 si debes 31 o más). Si llega a 75+: 2D6, con 2-6 te embargan la nave.",
       "page": 76,
+      "check": "ship-debt",
       "when": {
         "flag": "ship-debt"
       }
@@ -208,6 +213,7 @@
       "title": "Buscar Patrón (Find a Patron)",
       "body": "1D6 + nº buscando (+1 por Patrón conocido, +1 por crédito gastado). 5+ = un trabajo · 6+ = dos.",
       "page": 77,
+      "check": "find-patron",
       "optional": true
     },
     {
@@ -236,6 +242,7 @@
       "title": "Reclutar (Recruit)",
       "body": "Automático si sois menos de 6; si no, 1D6 + nº reclutando, 6+.",
       "page": 78,
+      "check": "recruit",
       "tables": ["crew-type"],
       "optional": true
     },
@@ -256,6 +263,7 @@
       "title": "Rastrear (Track)",
       "body": "1D6 + nº rastreando (+1 por crédito), 6+ localizas un Rival a tu elección.",
       "page": 78,
+      "check": "track",
       "optional": true,
       "when": {
         "flag": "has-rivals"
@@ -268,6 +276,7 @@
       "title": "Reparar equipo (Repair your Kit)",
       "body": "1D6 + Savvy (+1 Engineer, +1 por crédito), 6+ reparado; 1 natural = irreparable.",
       "page": 78,
+      "check": "repair",
       "optional": true,
       "when": {
         "flag": "damaged-items"
@@ -340,6 +349,7 @@
       "title": "Resolver Rumores",
       "body": "Si no estás en una [[Quest]]: tirar 1D6; si sale ≤ nº de Rumores, los descartas todos y obtienes una Quest.",
       "page": 85,
+      "check": "rumors-to-quest",
       "tables": ["quest-rumor"],
       "when": {
         "not": {
@@ -354,6 +364,7 @@
       "title": "Comprobar Rivales",
       "body": "1D6 (+1 por Señuelo); si sale ≤ nº de Rivales, uno al azar te ataca y esa es tu batalla.",
       "page": 85,
+      "check": "rivals-attack",
       "tables": ["rival-attack-type"],
       "when": {
         "flag": "has-rivals"
@@ -381,7 +392,8 @@
       "section": "Paso 4 · Tras la batalla",
       "title": "1. Rivales",
       "body": "Si no era Rival y mantuviste el campo, 1D6: con 1 se convierten en Rivales. Si era Rival y mantuviste el campo, 1D6 (+1 si lo rastreaste, +1 si mataste un Individuo único): 4+ lo eliminas de la lista.",
-      "page": 119
+      "page": 119,
+      "check": "rival-status"
     },
     {
       "id": "post.patrons",
@@ -401,6 +413,7 @@
       "title": "3. Progreso de Quest",
       "body": "1D6 + nº de [[Quest Rumors]] (−2 si no ganaste). ≤3 sin avance · 4-6 +1 Quest Rumor · 7+ siguiente es el final. Con 4+, otro D6: 5-6 el siguiente paso está en otro mundo.",
       "page": 120,
+      "check": "quest-progress",
       "when": {
         "flag": "quest-battle"
       }
@@ -411,7 +424,8 @@
       "section": "Paso 4 · Tras la batalla",
       "title": "4. Cobrar",
       "body": "1D6 créditos (si ganaste, 1-2 cuentan como 3, salvo Rival). Patrón: + Danger Pay y beneficios. Final de Quest: 2 dados, el mejor +1. Invasión: nada.",
-      "page": 120
+      "page": 120,
+      "check": "get-paid"
     },
     {
       "id": "post.finds",
@@ -432,6 +446,7 @@
       "title": "6. ¿Invasión?",
       "body": "Si el enemigo era [[Invasion Threat]]: 2D6 (+1 por pruebas, −1 si mantuviste el campo, + dificultad). Con 9+ el mundo será invadido.",
       "page": 121,
+      "check": "invasion",
       "when": {
         "flag": "invasion-threat"
       }
@@ -476,6 +491,7 @@
       "title": "10. Entrenamiento avanzado",
       "body": "Opcional: 1 crédito de solicitud, 2D6 4+; pagar el curso con XP y/o créditos. Un intento por turno.",
       "page": 124,
+      "check": "advanced-training",
       "tables": ["advanced-training"],
       "optional": true
     },
@@ -519,6 +535,7 @@
       "title": "14. Guerra galáctica",
       "body": "Por cada planeta invadido que sigas, 2D6 en la tabla de progreso.",
       "page": 126,
+      "check": "galactic-war",
       "tables": ["galactic-war-progress"],
       "when": {
         "flag": "tracking-invasions"

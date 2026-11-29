@@ -17,12 +17,8 @@
       "range": [8, 12],
       "result": "Navigation trouble",
       "detail": "Lose 1 story point as you drift through empty space, then roll again on this table. If your ship is currently suffering from Hull Point damage, a random crew member must roll on the Injury Table, as system failures cause life support malfunctions across the vessel.",
-      "next": [
-        {
-          "tableId": "starship-travel-events",
-          "label": "Roll again"
-        }
-      ]
+      "next": [{ "tableId": "starship-travel-events", "label": "Roll again" }],
+      "effects": [{ "type": "storyPoints", "amount": -1 }]
     },
     {
       "range": [13, 17],
@@ -33,13 +29,7 @@
       "range": [18, 25],
       "result": "Deep space wreckage",
       "detail": "You find an old wreck drifting through empty space. Scanning it, you get 2 rolls on the Gear Subtable (p.132). Both items are damaged and need to be Repaired.",
-      "next": [
-        {
-          "tableId": "loot-gear",
-          "label": "Roll Gear Subtable (damaged)",
-          "times": 2
-        }
-      ]
+      "next": [{ "tableId": "loot-gear", "label": "Roll Gear Subtable (damaged)", "times": 2 }]
     },
     {
       "range": [26, 29],
@@ -81,15 +71,12 @@
       "result": "Travel-time",
       "detail": "Local conditions force you to jump to the very edge of the system and approach under standard drives. Any Injured crew may rest for one campaign turn."
     },
-    {
-      "range": [76, 85],
-      "result": "Uneventful trip",
-      "detail": "You can Repair one damaged item."
-    },
+    { "range": [76, 85], "result": "Uneventful trip", "detail": "You can Repair one damaged item." },
     {
       "range": [86, 91],
       "result": "Time to reflect",
-      "detail": "Add +1 story point."
+      "detail": "Add +1 story point.",
+      "effects": [{ "type": "storyPoints", "amount": 1 }]
     },
     {
       "range": [92, 95],

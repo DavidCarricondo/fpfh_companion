@@ -4,6 +4,7 @@
  */
 export const FLAG_LABELS: Readonly<Record<string, string>> = {
   'battle-events': '¿Usas Battle Events?',
+  'battle-won': '¿Ganaste la batalla?',
   'commercial-passage': '¿Viajas con pasaje comercial (sin nave)?',
   'damaged-items': '¿Tienes equipo dañado?',
   'elite-ranks': '¿Tienes Elite Ranks de campañas anteriores?',
@@ -19,6 +20,7 @@ export const FLAG_LABELS: Readonly<Record<string, string>> = {
   'patron-job': '¿Es un trabajo de Patrón?',
   'quest-active': '¿Estás en una Quest?',
   'quest-battle': '¿Es una batalla de Quest?',
+  'quest-finale': '¿Era la misión final de la Quest?',
   'rival-battle': '¿Es una batalla contra un Rival?',
   'ship-debt': '¿La nave tiene deuda?',
   'sick-bay': '¿Hay alguien en la enfermería (Sick Bay)?',
@@ -27,6 +29,7 @@ export const FLAG_LABELS: Readonly<Record<string, string>> = {
   'story-track': '¿Usas el Story Track?',
   'tracking-invasions': '¿Sigues algún planeta invadido?',
   traveling: '¿Viajas este turno?',
+  'unique-killed': '¿Abatiste a un Unique Individual?',
   'victory-condition': '¿Tienes condición de victoria?',
 }
 

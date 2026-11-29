@@ -1,0 +1,86 @@
+{
+  "id": "on-board-items",
+  "name": "On-board Items",
+  "page": [57, 58],
+  "group": "equipment",
+  "notes": "These items are not carried into battle by a specific crew member. Instead, they are usually left behind on the ship, and used at other points of the campaign turn.",
+  "rows": [
+    {
+      "result": "Analyzer",
+      "detail": "Add +1 when rolling to see if Rumors result in a Quest and when rolling for Quest resolution."
+    },
+    {
+      "result": "Colonist ration packs",
+      "detail": "Ignore Upkeep costs for one campaign turn. +1 story point. Single-use."
+    },
+    {
+      "result": "Duplicator",
+      "detail": "Create a perfect copy of any one item in your inventory. A Duplicator cannot copy a Duplicator. Single-use."
+    },
+    {
+      "result": "Fake ID",
+      "detail": "Add +1 to all attempts to obtain a license or other legal document."
+    },
+    {
+      "result": "Fixer",
+      "detail": "One piece of damaged or destroyed personal equipment can be repaired automatically, and at no cost. Single-use."
+    },
+    {
+      "result": "Genetic reconfiguration kit",
+      "detail": "Reduce the cost of an ability score upgrade by 2 XP. Has no effect on Bots or Soulless. K'Erin may only use this to increase Toughness. Single-use."
+    },
+    {
+      "result": "Loaded dice",
+      "detail": "Each campaign turn, one crew member may gamble on the side. Roll 1D6. On a 1-4, earn that many credits. On a 5, earn nothing. On a 6, the locals don't take kindly to losing: The dice are lost and the crew member must roll on the post-battle Injury Table."
+    },
+    {
+      "result": "Lucky dice",
+      "detail": "Each campaign turn, one crew member may gamble on the side, earning +1 credit. If you have both Lucky and Loaded Dice, you can use both, but rolling a 6 for the Loaded dice mean you lose both sets of dice."
+    },
+    {
+      "result": "Mk II translator",
+      "detail": "When rolling to Recruit, you may roll an additional D6."
+    },
+    {
+      "result": "Med-patch",
+      "detail": "A character recovering from an Injury may subtract one campaign turn from the recovery duration required. If this reduces the time to zero turns, they may act normally this campaign turn. Single-use."
+    },
+    {
+      "result": "Meditation orb",
+      "detail": "The crew all feel reassured of their karmic balance. Add +2 story points. All Swift or Precursor in the crew may also add +1 XP. Single-use."
+    },
+    {
+      "result": "Nano-doc",
+      "detail": "Prevent one roll on the post-battle Injury Table, no matter the source of the injury. You must decide before rolling the dice. Single-use."
+    },
+    {
+      "result": "Novelty stuffed animal",
+      "detail": "Give to any character that isn't Soulless, K'Erin, or a Bot. The character receives +1 XP, and may roll 1D6. On a 6, you may add +1 story point as well. Single-use."
+    },
+    {
+      "result": "Purifier",
+      "detail": "Each campaign turn, the Purifier can be used to generate clean water which can be sold off for 1 credit. This does not require a crew member to operate, but only one Purifier may be used at a time."
+    },
+    {
+      "result": "Repair Bot",
+      "detail": "+1 to all Repair attempts."
+    },
+    {
+      "result": "Sector permit",
+      "detail": "Whenever you arrive at a planet where a license is required, roll 1D6. On a 4+, the Sector Permit is accepted. You must roll for each license type, on each planet."
+    },
+    {
+      "result": "Spare parts",
+      "detail": "Add +1 when making a Repair attempt. If the roll is a natural 1, the Spare Parts are used up and must be erased from your roster."
+    },
+    {
+      "result": "Teach-bot",
+      "detail": "A character engaging in the Train crew task will earn 1D6 additional XP. Single-use."
+    },
+    {
+      "result": "Transcender",
+      "detail": "The character activating this mysterious device receives +1 XP. The entire crew makes realizations about their place in the cosmos. Add +2 story points. Single-use."
+    }
+  ],
+  "verified": true
+}

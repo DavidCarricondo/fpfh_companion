@@ -19,7 +19,35 @@ describe('copias de seguridad', () => {
     expect(data!.campaign).toMatchObject({ name: 'Nova Rest', turn: 2 })
     expect(data!.turnProgress).toHaveLength(3)
     expect(data!.log).toHaveLength(4)
-    expect(SCHEMA_VERSION).toBe(1)
+    expect(SCHEMA_VERSION).toBe(2)
+    // v1 → v2: la hoja queda vacía para rellenar y los automatismos, desactivados (§9.2).
+    expect(data!.campaign).toMatchObject({
+      schemaVersion: 2,
+      credits: 0,
+      crew: [],
+      stash: [],
+      rivals: [],
+      settings: { crewSize: 6, automation: false },
+    })
+  })
+
+  it('migración v1 → v2 de una copia con varias campañas', () => {
+    const many = {
+      app: 'fpc',
+      schemaVersion: 1,
+      exportedAt: fixtureV1.exportedAt,
+      campaigns: [
+        {
+          campaign: fixtureV1.campaign,
+          turnProgress: fixtureV1.turnProgress,
+          log: fixtureV1.log,
+          battles: [],
+        },
+      ],
+    }
+    const [data] = parseBackup(JSON.stringify(many))
+    expect(data!.campaign.schemaVersion).toBe(2)
+    expect(data!.log).toEqual(parseBackup(v1)[0]!.log)
   })
 
   it('ida y vuelta: buildBackup → parseBackup, de una y de varias campañas', () => {
@@ -27,7 +55,7 @@ describe('copias de seguridad', () => {
     const one = buildBackup([data!], '2026-11-28T00:00:00.000Z')
     expect(JSON.parse(one)).toMatchObject({
       app: 'fpc',
-      schemaVersion: 1,
+      schemaVersion: 2,
       campaign: { id: data!.campaign.id },
     })
     expect(parseBackup(one)).toEqual([data])

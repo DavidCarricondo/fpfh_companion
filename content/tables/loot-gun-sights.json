@@ -6,25 +6,10 @@
   "dice": "D100",
   "group": "loot",
   "rows": [
-    {
-      "range": [1, 20],
-      "result": "Laser Sight"
-    },
-    {
-      "range": [21, 45],
-      "result": "Quality Sight"
-    },
-    {
-      "range": [46, 70],
-      "result": "Seeker Sight"
-    },
-    {
-      "range": [71, 85],
-      "result": "Tracker Sight"
-    },
-    {
-      "range": [86, 100],
-      "result": "Unity Battle Sight"
-    }
+    { "range": [1, 20], "result": "Laser Sight", "effects": [{ "type": "addItem", "kind": "gear" }] },
+    { "range": [21, 45], "result": "Quality Sight", "effects": [{ "type": "addItem", "kind": "gear" }] },
+    { "range": [46, 70], "result": "Seeker Sight", "effects": [{ "type": "addItem", "kind": "gear" }] },
+    { "range": [71, 85], "result": "Tracker Sight", "effects": [{ "type": "addItem", "kind": "gear" }] },
+    { "range": [86, 100], "result": "Unity Battle Sight", "effects": [{ "type": "addItem", "kind": "gear" }] }
   ]
 }

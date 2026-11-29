@@ -149,7 +149,8 @@
       "section": "5. Equipo inicial (Crew Equipment)",
       "title": "Créditos iniciales",
       "body": "1 por tripulante + los obtenidos en las tablas de trasfondo (ojo a especies con penalización, p. ej. −2).",
-      "page": 28
+      "page": 28,
+      "check": "starting-credits"
     },
     {
       "id": "creation.equipment.distribute",
@@ -226,7 +227,8 @@
       "section": "8. Recursos iniciales y arranque",
       "title": "Puntos de historia iniciales",
       "body": "1D6+1. Primera partida o enseñando: tira dos veces y quédate el mejor. Hardcore −1 · Insanity: ninguno. +1 si tienes Five Parsecs, Five Klicks y Five Leagues. No se pueden gastar durante la creación.",
-      "page": 66
+      "page": 66,
+      "check": "starting-story-points"
     },
     {
       "id": "creation.start.rivals",

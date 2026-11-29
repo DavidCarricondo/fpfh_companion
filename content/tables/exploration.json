@@ -12,54 +12,38 @@
       "range": [1, 3],
       "result": "I know a good deal when I see one",
       "detail": "Roll on the Trade Table instead.",
-      "next": [
-        {
-          "tableId": "trade",
-          "label": "Roll Trade"
-        }
-      ]
+      "next": [{ "tableId": "trade", "label": "Roll Trade" }]
     },
     {
       "range": [4, 6],
       "result": "Meet a Patron",
       "detail": "You are offered a Patron job.",
-      "next": [
-        {
-          "tableId": "patron",
-          "label": "Roll Patron"
-        }
-      ]
+      "next": [{ "tableId": "patron", "label": "Roll Patron" }]
     },
     {
       "range": [7, 8],
       "result": "Must've been something I ate",
-      "detail": "The character eats bad food, and must spend 1 campaign turn in Sick Bay. Soulless and K'Erin ignore this event."
+      "detail": "The character eats bad food, and must spend 1 campaign turn in Sick Bay. Soulless and K'Erin ignore this event.",
+      "effects": [{ "type": "sickBay", "turns": 1 }]
     },
     {
       "range": [9, 11],
       "result": "Meet someone interesting",
-      "detail": "Gain a Quest Rumor. A Precursor character may roll 1D6, and on a 5+ receives a second Rumor."
+      "detail": "Gain a Quest Rumor. A Precursor character may roll 1D6, and on a 5+ receives a second Rumor.",
+      "effects": [{ "type": "rumors", "amount": 1 }]
     },
     {
       "range": [12, 15],
       "result": "Had a nice chat",
       "detail": "Roll 1D6+Savvy. On a 5+ gain +1 story point."
     },
-    {
-      "range": [16, 18],
-      "result": "See the sights, enjoy the view",
-      "detail": "No effects."
-    },
+    { "range": [16, 18], "result": "See the sights, enjoy the view", "detail": "No effects." },
     {
       "range": [19, 21],
       "result": "Make a new friend",
       "detail": "Roll up a new character and add them to the crew. If your character is Feral, the new character is also Feral."
     },
-    {
-      "range": [22, 24],
-      "result": "Time to relax",
-      "detail": "No effects."
-    },
+    { "range": [22, 24], "result": "Time to relax", "detail": "No effects." },
     {
       "range": [25, 28],
       "result": "Possible bargain",
@@ -69,12 +53,7 @@
       "range": [29, 31],
       "result": "Alien merchant",
       "detail": "Give him any item, then roll on the Loot Table (p.131).",
-      "next": [
-        {
-          "tableId": "loot",
-          "label": "Roll Loot"
-        }
-      ]
+      "next": [{ "tableId": "loot", "label": "Roll Loot" }]
     },
     {
       "range": [32, 34],
@@ -90,12 +69,7 @@
       "range": [38, 40],
       "result": "Completely lost",
       "detail": "Roll 1D6+Savvy. On a 4+ the character finds their way back in time, otherwise they will be unable to participate in a battle this campaign turn. Either way, roll again on this table to see what they find while wandering the streets.",
-      "next": [
-        {
-          "tableId": "exploration",
-          "label": "Roll again"
-        }
-      ]
+      "next": [{ "tableId": "exploration", "label": "Roll again" }]
     },
     {
       "range": [41, 44],
@@ -107,11 +81,7 @@
       "result": "A tech fanatic offers to help out",
       "detail": "Pick a damaged item of equipment and roll 1D6. On 5-6 you have it fixed for free. An Engineer instead spends the afternoon talking shop, earning +2 XP."
     },
-    {
-      "range": [48, 50],
-      "result": "Got a few drinks",
-      "detail": "No effects."
-    },
+    { "range": [48, 50], "result": "Got a few drinks", "detail": "No effects." },
     {
       "range": [51, 53],
       "result": "I don't have a gambling problem!",
@@ -120,23 +90,22 @@
     {
       "range": [54, 57],
       "result": "Overheard some talk",
-      "detail": "Gain a Rumor."
+      "detail": "Gain a Rumor.",
+      "effects": [{ "type": "rumors", "amount": 1 }]
     },
     {
       "range": [58, 60],
       "result": "Pick a fight",
-      "detail": "Add a Rival to your list. If a K'Erin gets this event, add the Rival as normal, but the first time you meet them in battle, they have -1 enemy, as you already knocked one out in the initial brawl."
+      "detail": "Add a Rival to your list. If a K'Erin gets this event, add the Rival as normal, but the first time you meet them in battle, they have -1 enemy, as you already knocked one out in the initial brawl.",
+      "effects": [{ "type": "addRival" }]
     },
     {
       "range": [61, 64],
       "result": "Found a trainer",
-      "detail": "Character earns +2 XP."
+      "detail": "Character earns +2 XP.",
+      "effects": [{ "type": "xp", "amount": 2 }]
     },
-    {
-      "range": [65, 68],
-      "result": "Information broker",
-      "detail": "Buy up to 3 Rumors for 2 credits each."
-    },
+    { "range": [65, 68], "result": "Information broker", "detail": "Buy up to 3 Rumors for 2 credits each." },
     {
       "range": [69, 71],
       "result": "Arms dealer",
@@ -151,17 +120,13 @@
       "range": [76, 79],
       "result": "Just needs a little love",
       "detail": "Roll on Gadget Table (p.29), but the item is damaged and needs to be repaired before it can be used. If the character is an Engineer, the item works right away.",
-      "next": [
-        {
-          "tableId": "gadget",
-          "label": "Roll Gadget (damaged)"
-        }
-      ]
+      "next": [{ "tableId": "gadget", "label": "Roll Gadget (damaged)" }]
     },
     {
       "range": [80, 82],
       "result": "Get in a bad fight",
-      "detail": "Character must spend 1D3 campaign turns in Sick Bay, and loses one item of carried equipment (player choice)."
+      "detail": "Character must spend 1D3 campaign turns in Sick Bay, and loses one item of carried equipment (player choice).",
+      "effects": [{ "type": "sickBay", "turns": "1D3" }]
     },
     {
       "range": [83, 86],

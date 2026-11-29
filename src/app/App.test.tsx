@@ -65,7 +65,13 @@ describe('App', () => {
     const user = userEvent.setup()
     const id = useAppStore.getState().createCampaign({
       name: 'A',
-      settings: { crewSize: 6, difficulty: 'normal', storyTrack: false, battleEvents: false },
+      settings: {
+        crewSize: 6,
+        difficulty: 'normal',
+        storyTrack: false,
+        battleEvents: false,
+        automation: false,
+      },
     })
     renderAt(`/c/${id}/turn`)
     expect(
@@ -81,7 +87,13 @@ describe('App', () => {
     const user = userEvent.setup()
     const id = useAppStore.getState().createCampaign({
       name: 'A',
-      settings: { crewSize: 4, difficulty: 'normal', storyTrack: false, battleEvents: false },
+      settings: {
+        crewSize: 4,
+        difficulty: 'normal',
+        storyTrack: false,
+        battleEvents: false,
+        automation: false,
+      },
     })
     renderAt(`/c/${id}/create`)
     const group = await screen.findByRole('group', { name: /Casillas: .*Tipo/ })
@@ -95,7 +107,13 @@ describe('App', () => {
     const user = userEvent.setup()
     const id = useAppStore.getState().createCampaign({
       name: 'Nova Rest',
-      settings: { crewSize: 6, difficulty: 'normal', storyTrack: false, battleEvents: false },
+      settings: {
+        crewSize: 6,
+        difficulty: 'normal',
+        storyTrack: false,
+        battleEvents: false,
+        automation: false,
+      },
     })
     useAppStore.getState().addNote({ campaignId: id, turn: 1, text: 'Hola' })
     let blob: Blob | undefined
@@ -146,7 +164,13 @@ describe('App', () => {
     const user = userEvent.setup()
     const id = useAppStore.getState().createCampaign({
       name: 'A',
-      settings: { crewSize: 6, difficulty: 'normal', storyTrack: false, battleEvents: false },
+      settings: {
+        crewSize: 6,
+        difficulty: 'normal',
+        storyTrack: false,
+        battleEvents: false,
+        automation: false,
+      },
     })
     renderAt(`/c/${id}/turn`)
     await user.click((await screen.findAllByRole('button', { name: 'Rivals' }))[0]!)

@@ -128,6 +128,32 @@ describe('validateContent', () => {
     )
   })
 
+  it('efectos (v2): tipo y campos exactos, fórmulas legibles y nave con casco y deuda', () => {
+    const t = {
+      ...sub,
+      rows: [
+        {
+          range: [1, 1],
+          result: 'a',
+          effects: [
+            { type: 'credits', amount: '1D6+2' },
+            { type: 'credits', amount: 'mucho' },
+            { type: 'magic' },
+            { type: 'stat', stat: 'savvy' },
+          ],
+        },
+        { range: [2, 3], result: 'b', effects: [{ type: 'ship' }] },
+      ],
+    }
+    const errs = messages(validateContent({ tables: [file(t)], steps: [] }))
+    expect(errs).toEqual([
+      expect.stringContaining('rows.0.effects.1: cantidad no válida "mucho"'),
+      expect.stringMatching(/^rows\.0\.effects\.2/),
+      expect.stringMatching(/^rows\.0\.effects\.3\.amount/),
+      expect.stringContaining('rows.1.effects.0: "ship" necesita los campos hull y debt'),
+    ])
+  })
+
   it('ids duplicados y nombre de archivo', () => {
     const r = validateContent({ tables: [file(sub), file(sub, 'sub-copy')], steps: [] })
     expect(messages(r)).toContain('id de tabla duplicado "sub" (también en content/tables/sub.json)')

@@ -1,5 +1,6 @@
 /**
- * Pantallas de una campaña: Creación (#/c/:id/create), Turno (#/c/:id/turn) y Diario (#/c/:id/log).
+ * Pantallas de una campaña: Creación (#/c/:id/create), Turno (#/c/:id/turn), Diario (#/c/:id/log)
+ * y Hoja (#/c/:id/sheet, v2).
  */
 import * as Tabs from '@radix-ui/react-tabs'
 import { useState, type ReactNode } from 'react'
@@ -14,6 +15,11 @@ import { logToMarkdown, markdownFileName } from '../log/markdown'
 import { downloadText } from '../../lib/download'
 import { exportBackup, needsBackup } from '../backup/exportBackup'
 import { NewTurnDialog } from './NewTurnDialog'
+import { ResourceBar } from '../sheet/ResourceBar'
+import { CreationCrewPanel } from './CreationCrewPanel'
+import { warnings } from '../../engine/automation'
+import { progressKey } from '../../store/campaign'
+import { SheetView } from '../sheet/SheetPage'
 
 const sub = ({ isActive }: { isActive: boolean }) =>
   `inline-flex min-h-11 items-center rounded-md px-3 text-sm ${
@@ -53,7 +59,11 @@ function CampaignShell({
           <NavLink to={`/c/${campaign.id}/log`} className={sub}>
             Diario
           </NavLink>
+          <NavLink to={`/c/${campaign.id}/sheet`} className={sub}>
+            Hoja
+          </NavLink>
         </nav>
+        <ResourceBar campaign={campaign} />
         <div className="ml-auto flex flex-wrap items-center gap-2">
           {needsBackup(campaign.turn, campaign.lastBackup?.turn) && (
             <button
@@ -70,15 +80,40 @@ function CampaignShell({
           {actions?.(campaign)}
         </div>
       </div>
+      {campaign.settings.automation && <Warnings campaign={campaign} />}
       {children(campaign)}
     </div>
+  )
+}
+
+/** Avisos preventivos (F2.17). */
+function Warnings({ campaign }: { campaign: Campaign }) {
+  const traveling = useAppStore((s) => !!s.progress[progressKey(campaign.id, campaign.turn)]?.flags.traveling)
+  const list = warnings(campaign, { traveling })
+  if (list.length === 0) return null
+  return (
+    <ul className="flex flex-wrap gap-2" aria-label="Avisos">
+      {list.map((w) => (
+        <li
+          key={w}
+          className="rounded-full border border-amber-800 bg-amber-950/40 px-3 py-1 text-xs text-amber-200"
+        >
+          {w}
+        </li>
+      ))}
+    </ul>
   )
 }
 
 export function CreationPage() {
   return (
     <CampaignShell>
-      {(c) => <ChecklistView key={c.id} campaign={c} turn={CREATION_TURN} phases={['creation']} />}
+      {(c) => (
+        <>
+          {c.settings.automation && <CreationCrewPanel campaign={c} />}
+          <ChecklistView key={c.id} campaign={c} turn={CREATION_TURN} phases={['creation']} />
+        </>
+      )}
     </CampaignShell>
   )
 }
@@ -126,6 +161,10 @@ export function TurnPage() {
       )}
     </CampaignShell>
   )
+}
+
+export function SheetPage() {
+  return <CampaignShell>{(c) => <SheetView campaign={c} />}</CampaignShell>
 }
 
 export function LogPage() {

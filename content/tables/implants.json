@@ -1,0 +1,54 @@
+{
+  "id": "implants",
+  "name": "Implants",
+  "page": 55,
+  "group": "equipment",
+  "notes": "A character may have up to 2 implants. Once applied, they cannot be damaged or removed. Bots and Soulless cannot use implants.",
+  "rows": [
+    {
+      "result": "AI companion",
+      "detail": "When making Savvy rolls, the character may roll twice and pick the better score."
+    },
+    {
+      "result": "Body wire",
+      "detail": "+1 Reactions."
+    },
+    {
+      "result": "Boosted arm",
+      "detail": "Increase Grenade range by +2\". If the character ends their Move in contact with an obstacle that is no taller than the miniature, they may pull themselves up on top (but not cross) as a Free Action."
+    },
+    {
+      "result": "Boosted leg",
+      "detail": "Increase base move and Dash speed by +1\" each."
+    },
+    {
+      "result": "Cyber hand",
+      "detail": "The character may take any one Pistol they own and build it into their hand. Range is reduced to half, but the weapon always shoots with +1 to Hit and an additional +1 bonus when Brawling."
+    },
+    {
+      "result": "Genetic defenses",
+      "detail": "5+ Saving Throw, if subjected to any poison, virus, gas, or disease."
+    },
+    {
+      "result": "Health boost",
+      "detail": "If a post-battle Injury would result in 2+ campaign turns of recovery time, reduce the time by 1. If the character has Toughness 3 when receiving this implant, raise it to 4."
+    },
+    {
+      "result": "Nerve adjuster",
+      "detail": "Whenever the character is Stunned for any reason, they receive a 5+ Saving Throw to avoid the Stun."
+    },
+    {
+      "result": "Neural optimization",
+      "detail": "The character cannot be Stunned."
+    },
+    {
+      "result": "Night sight",
+      "detail": "The character does not suffer visibility reductions due to darkness, but is affected by smoke, gas, etc. normally."
+    },
+    {
+      "result": "Pain suppressor",
+      "detail": "The character can perform crew tasks while in Sick Bay, though they cannot participate in battles."
+    }
+  ],
+  "verified": true
+}

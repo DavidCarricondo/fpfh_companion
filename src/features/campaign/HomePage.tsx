@@ -2,7 +2,8 @@
  * Inicio: lista de campañas, crear, renombrar, borrar, importar y exportar copias (F1.1, F1.2, §11.2).
  */
 import * as Dialog from '@radix-ui/react-dialog'
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { ModalFrame } from '../../components/ModalFrame'
+import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useAppStore } from '../../store/campaign'
 import type { Campaign, CampaignSettings, CrewSize, Difficulty } from '../../store/types'
@@ -121,21 +122,6 @@ function CampaignRow({ campaign: c }: { campaign: Campaign }) {
   )
 }
 
-function ModalFrame({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <Dialog.Portal>
-      <Dialog.Overlay className="fixed inset-0 z-40 bg-black/60" />
-      <Dialog.Content
-        aria-describedby={undefined}
-        className="fixed top-1/2 left-1/2 z-50 max-h-[90dvh] w-[min(32rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 space-y-4 overflow-y-auto rounded-xl border border-slate-700 bg-slate-950 p-5"
-      >
-        <Dialog.Title className="text-lg font-semibold">{title}</Dialog.Title>
-        {children}
-      </Dialog.Content>
-    </Dialog.Portal>
-  )
-}
-
 function NewCampaignDialog() {
   const createCampaign = useAppStore((s) => s.createCampaign)
   const navigate = useNavigate()
@@ -147,6 +133,7 @@ function NewCampaignDialog() {
   const [battleEvents, setBattleEvents] = useState(false)
   const [victory, setVictory] = useState('')
   const [houseRules, setHouseRules] = useState('')
+  const [automation, setAutomation] = useState(true)
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -156,6 +143,7 @@ function NewCampaignDialog() {
       difficulty,
       storyTrack,
       battleEvents,
+      automation,
       ...(victory.trim() ? { victory: victory.trim() } : {}),
       ...(houseRules.trim() ? { houseRules: houseRules.trim() } : {}),
     }
@@ -227,6 +215,15 @@ function NewCampaignDialog() {
               className="size-5 accent-sky-500"
             />
             Usar Battle Events
+          </label>
+          <label className="flex min-h-11 items-center gap-3">
+            <input
+              type="checkbox"
+              checked={automation}
+              onChange={(e) => setAutomation(e.target.checked)}
+              className="size-5 accent-sky-500"
+            />
+            Llevar la hoja de campaña y los automatismos (v2)
           </label>
           <label className="block space-y-1">
             <span className="text-sm text-slate-400">Condición de victoria (opcional)</span>

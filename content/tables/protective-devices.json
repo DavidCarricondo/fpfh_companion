@@ -1,0 +1,80 @@
+{
+  "id": "protective-devices",
+  "name": "Protective Devices",
+  "aliases": ["Armor", "Screens"],
+  "page": [54, 55],
+  "group": "equipment",
+  "notes": "Protective devices - armor and screens - allow Saving Throws against Hits (see p.46). A character may wear no more than one piece of armor and one screen.",
+  "fieldDefs": [
+    {
+      "id": "type",
+      "label": "Type"
+    }
+  ],
+  "rows": [
+    {
+      "result": "Battle dress",
+      "detail": "The character counts as +1 Reactions (maximum 4) and receives a Saving Throw of 5+.",
+      "fields": {
+        "type": "Armor"
+      }
+    },
+    {
+      "result": "Camo cloak",
+      "detail": "If character is within 2\" of Cover, they are counted as being in Cover. Does not apply if the shooter is within 4\".",
+      "fields": {
+        "type": "Screen"
+      }
+    },
+    {
+      "result": "Combat armor",
+      "detail": "Saving Throw 5+.",
+      "fields": {
+        "type": "Armor"
+      }
+    },
+    {
+      "result": "Deflector field",
+      "detail": "Automatically deflects a single ranged weapon's Hit per battle. After a Hit is scored, decide if you wish to use the field before any rolls for Toughness or armor are made.",
+      "fields": {
+        "type": "Screen"
+      }
+    },
+    {
+      "result": "Flak screen",
+      "detail": "All Area weapons striking the wearer, whether through the initial shots or additional attacks from the Area trait have their Damage reduced by -1 (to a cap of +0).",
+      "fields": {
+        "type": "Screen"
+      }
+    },
+    {
+      "result": "Flex-armor",
+      "detail": "If the character did not move on their last activation, they count as +1 Toughness (to a maximum of 6).",
+      "fields": {
+        "type": "Armor"
+      }
+    },
+    {
+      "result": "Frag vest",
+      "detail": "The wearer receives a 6+ Saving Throw, improved to 5+ against any Area attack.",
+      "fields": {
+        "type": "Armor"
+      }
+    },
+    {
+      "result": "Screen generator",
+      "detail": "Receives a 5+ Saving Throw against gunfire. No effect against Area or Melee attacks.",
+      "fields": {
+        "type": "Screen"
+      }
+    },
+    {
+      "result": "Stealth gear",
+      "detail": "Enemies firing from a range over 9\" are -1 to Hit.",
+      "fields": {
+        "type": "Armor"
+      }
+    }
+  ],
+  "verified": true
+}
