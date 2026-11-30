@@ -380,6 +380,11 @@ describe('automatismos', () => {
     })
   })
 
+  it('un Find a Patron con éxito abre las ofertas de trabajo aunque aún no haya trabajo', () => {
+    expect(stateFlags(sheet())['job-offer']).toBe(false)
+    expect(stateFlags(sheet(), { patronFound: true })['job-offer']).toBe(true)
+  })
+
   it('inicio del Mundo: mantenimiento, deuda y Sick Bay en una confirmación (F2.13)', () => {
     const s = sheet({ crew: [...crew(5), character('s', 'Simon', { sickBayTurns: 2, status: 'sick-bay' })] })
     const plan = worldStartPlan(s)
