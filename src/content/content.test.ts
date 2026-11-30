@@ -19,6 +19,14 @@ describe('contenido', () => {
     expect(glossary.length).toBeGreaterThan(0)
   })
 
+  /**
+   * Todo el contenido está revisado fila a fila contra el libro (v1–v3, incluida `enemy-ai`).
+   * Una tabla nueva entra con `verified: false` y rompe este test hasta que el usuario la revisa.
+   */
+  it('todas las tablas están verificadas', () => {
+    expect(tables.filter((t) => !t.verified).map((t) => t.id)).toEqual([])
+  })
+
   it.each(cases.map((c) => [`${c.table.id}${c.column ? `:${c.column}` : ''}`, c] as const))(
     '%s: cada valor cae en exactamente una fila',
     (_name, { table, column }) => {
