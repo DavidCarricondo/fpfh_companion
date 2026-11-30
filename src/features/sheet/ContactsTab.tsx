@@ -70,7 +70,16 @@ export function ContactsTab({ sheet, apply }: TabProps) {
                 </button>
               </div>
               <div className="flex flex-wrap items-center gap-2 text-sm">
-                <span className="text-slate-300">{r.enemyType}</span>
+                <TextField
+                  label="Tipo de enemigo del Rival"
+                  placeholder="Tipo de enemigo"
+                  list="enemy-types"
+                  value={r.enemyType}
+                  onCommit={(enemyType) =>
+                    enemyType && apply([{ op: 'updateRival', id: r.id, patch: { enemyType } }])
+                  }
+                  className="min-w-0 w-44"
+                />
                 <WorldSelect
                   sheet={sheet}
                   label="Mundo del Rival"

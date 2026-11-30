@@ -235,7 +235,7 @@
       "phase": "creation",
       "section": "8. Recursos iniciales y arranque",
       "title": "Rivales iniciales",
-      "body": "Tirar cada uno en la columna Unknown Rival de Enemy Encounter Category y luego en su subtabla.",
+      "body": "Tirar cada uno en la columna Unknown Rival de Enemy Encounter Category y luego en su subtabla. Al confirmar la subtabla, el tipo de enemigo pasa al primer Rival «Por determinar» de la hoja (o crea uno).",
       "page": [24, 94],
       "tables": ["enemy-encounter-category"],
       "when": {

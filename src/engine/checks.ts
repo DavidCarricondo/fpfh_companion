@@ -10,6 +10,7 @@ import { allItems, currentWorld, isBot, rosterOf, type CampaignSheet, type Chara
 import type { DiceSpec } from './dice'
 import { normalizeItemName } from './reference'
 import type { SheetOp } from './sheet'
+import { UNDETERMINED } from './effects'
 
 export type TaskId = 'find-patron' | 'train' | 'trade' | 'recruit' | 'explore' | 'track' | 'repair' | 'decoy'
 
@@ -280,7 +281,7 @@ const forgeLicence: CheckDef = {
     if (roll?.natural === 1)
       ops.push({
         op: 'addRival',
-        rival: { id: ctx.newId(), name: '', enemyType: 'Por determinar', worldId: w.id, tracked: false },
+        rival: { id: ctx.newId(), name: '', enemyType: UNDETERMINED, worldId: w.id, tracked: false },
       })
     return {
       success: total >= 6,
@@ -819,7 +820,7 @@ const rivalStatus: CheckDef = {
             rival: {
               id: ctx.newId(),
               name: '',
-              enemyType: 'Por determinar',
+              enemyType: UNDETERMINED,
               worldId: ctx.sheet.currentWorldId ?? '',
               tracked: false,
             },

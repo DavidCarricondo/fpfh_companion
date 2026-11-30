@@ -11,6 +11,7 @@ export function TextField({
   onCommit,
   placeholder,
   multiline,
+  list,
   className = '',
 }: {
   label: string
@@ -18,6 +19,8 @@ export function TextField({
   onCommit(value: string): void
   placeholder?: string
   multiline?: boolean
+  /** Id de un `<datalist>` con sugerencias (solo una línea). */
+  list?: string
   className?: string
 }) {
   const [draft, setDraft] = useState(value)
@@ -42,6 +45,7 @@ export function TextField({
   ) : (
     <input
       {...common}
+      list={list}
       onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
       className={`field ${className}`}
     />

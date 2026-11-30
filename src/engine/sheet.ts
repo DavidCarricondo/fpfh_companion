@@ -470,6 +470,10 @@ export function describeOp(before: CampaignSheet, after: CampaignSheet, o: Sheet
       const r = after.rivals.find((x) => x.id === o.id)!
       if (o.patch.tracked !== undefined && Object.keys(o.patch).length === 1)
         return `Rival ${r.name || r.enemyType}: ${r.tracked ? 'rastreado' : 'sin rastrear'}`
+      if (o.patch.enemyType !== undefined && Object.keys(o.patch).length === 1) {
+        const prev = before.rivals.find((x) => x.id === o.id)!
+        return `Rival ${r.name ? `${r.name}: ` : ''}${prev.enemyType} → ${r.enemyType}`
+      }
       return `Rival editado: ${r.name || r.enemyType}`
     }
     case 'removeRival': {
