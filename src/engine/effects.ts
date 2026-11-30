@@ -44,6 +44,11 @@ export type EffectDef =
   | { type: 'damageAllEquipment' }
   | { type: 'loseEquipment' }
   | { type: 'addRival' }
+  /**
+   * Tipo de enemigo del Rival = nombre de la fila: completa el primer Rival «Por determinar»
+   * o, si no hay ninguno, crea uno. Lo añade el paso «Rivales iniciales» (`stepEffects`).
+   */
+  | { type: 'rivalType' }
   | { type: 'addPatron' }
   /** Objeto con el nombre de la fila (o `name`). */
   | { type: 'addItem'; kind: ItemKind; name?: string }
@@ -71,6 +76,7 @@ export const EFFECT_TYPES: readonly EffectType[] = [
   'damageAllEquipment',
   'loseEquipment',
   'addRival',
+  'rivalType',
   'addPatron',
   'addItem',
   'profile',
@@ -92,6 +98,26 @@ const TARGETED: ReadonlySet<EffectType> = new Set([
 ])
 
 export const NEW_CHARACTER = 'new'
+
+/** Tipo provisional de los Rivales y Patrones que se crean sin tirar aún su tipo. */
+export const UNDETERMINED = 'Por determinar'
+
+/** Subtablas de Enemy Encounter Category: su fila es el tipo de enemigo (p.94). */
+const ENEMY_SUBTABLES: ReadonlySet<string> = new Set([
+  'criminal-elements',
+  'hired-muscle',
+  'interested-parties',
+  'roving-threats',
+])
+
+/**
+ * Efectos que añade el paso desde el que se tira (no la fila): en «Rivales iniciales», la
+ * subtabla de enemigo da el tipo del Rival. Fuera de ese paso las mismas filas no tocan la hoja.
+ */
+export function stepEffects(stepId: string | undefined, tableId: string): EffectDef[] {
+  if (stepId === 'creation.start.rivals' && ENEMY_SUBTABLES.has(tableId)) return [{ type: 'rivalType' }]
+  return []
+}
 
 export interface DiceNeed {
   /** Índice del efecto en la fila. */
@@ -147,6 +173,7 @@ const LABELS: Record<EffectType, string> = {
   damageAllEquipment: 'equipo dañado',
   loseEquipment: 'equipo perdido',
   addRival: 'Rival',
+  rivalType: 'tipo de Rival',
   addPatron: 'Patrón',
   addItem: 'objeto',
   profile: 'perfil',
@@ -376,19 +403,35 @@ export function planEffects(
           rival: {
             id: newId(),
             name: '',
-            enemyType: 'Por determinar',
+            enemyType: UNDETERMINED,
             worldId: sheet.currentWorldId ?? '',
             tracked: false,
           },
         })
         notes.push('Anota en la hoja el tipo de enemigo del Rival.')
         return
+      case 'rivalType': {
+        const pending = sheet.rivals.find((r) => r.enemyType === UNDETERMINED)
+        if (pending) ops.push({ op: 'updateRival', id: pending.id, patch: { enemyType: row.result } })
+        else
+          ops.push({
+            op: 'addRival',
+            rival: {
+              id: newId(),
+              name: '',
+              enemyType: row.result,
+              worldId: sheet.currentWorldId ?? '',
+              tracked: false,
+            },
+          })
+        return
+      }
       case 'addPatron':
         ops.push({
           op: 'addPatron',
           patron: {
             id: newId(),
-            type: 'Por determinar',
+            type: UNDETERMINED,
             worldId: sheet.currentWorldId ?? '',
             persistent: false,
           },

@@ -8,7 +8,14 @@ import { LookupError, resolveRoll, type RollResolution } from '../../engine/look
 import type { StepDef, StepPhase, TableDef, TableRow } from '../../engine/types'
 import { cryptoRng } from '../../lib/random'
 import { ulid } from '../../lib/ulid'
-import { asEffects, defaultTarget, effectNeeds, planEffects, type EffectChoices } from '../../engine/effects'
+import {
+  asEffects,
+  defaultTarget,
+  effectNeeds,
+  planEffects,
+  stepEffects,
+  type EffectChoices,
+} from '../../engine/effects'
 import { EffectsBox } from './EffectsBox'
 import { DiceInput } from '../../components/DiceInput'
 import { draftFromFaces, emptyDraft, readDraft, type DiceDraft } from '../../components/diceDraft'
@@ -169,7 +176,7 @@ function RollView({ table, pending, context, suggestColumn, rng, onConfirmed, on
 
   // Efectos de la fila sobre la hoja (v2): las elecciones se reinician al cambiar de fila.
   const row = res?.match.row
-  const effects = asEffects(row?.effects)
+  const effects = row ? [...asEffects(row.effects), ...stepEffects(context?.step?.id, table.id)] : []
   const auto = !!context && !!campaign?.settings.automation && effects.length > 0
   const effKey = res ? `${table.id}:${res.match.rowIndex}` : ''
   const [eff, setEff] = useState<{ key: string; choices: EffectChoices; enabled: boolean }>({

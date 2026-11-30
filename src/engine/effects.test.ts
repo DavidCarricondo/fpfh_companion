@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { asEffects, effectNeeds, NEW_CHARACTER, planEffects, type EffectDef } from './effects'
+import {
+  asEffects,
+  effectNeeds,
+  NEW_CHARACTER,
+  planEffects,
+  stepEffects,
+  UNDETERMINED,
+  type EffectDef,
+} from './effects'
 import { character, item, sheet } from './fixtures'
 import { runOps } from './sheet'
 import type { TableDef, TableRow } from './types'
@@ -195,5 +203,23 @@ describe('efectos de tabla', () => {
     expect(
       apply(row('H', [{ type: 'hullDamage', amount: 2 }]), {}, sheet({ ship: undefined })).notes,
     ).toEqual(['Sin nave: se ignora daño de casco.'])
+  })
+
+  it('Rivales iniciales: la subtabla de enemigo completa el Rival «Por determinar» o crea uno', () => {
+    expect(stepEffects('creation.start.rivals', 'hired-muscle')).toEqual([{ type: 'rivalType' }])
+    expect(stepEffects('creation.start.rivals', 'enemy-encounter-category')).toEqual([])
+    expect(stepEffects('world.battle.enemy', 'hired-muscle')).toEqual([])
+    expect(stepEffects(undefined, 'hired-muscle')).toEqual([])
+
+    const gangers = row('Gangers', [{ type: 'rivalType' }])
+    const pending = { id: 'r1', name: '', enemyType: UNDETERMINED, worldId: '', tracked: false }
+    const known = { id: 'r0', name: 'Vex', enemyType: 'Punks', worldId: '', tracked: false }
+    const filled = apply(gangers, {}, sheet({ rivals: [known, pending, { ...pending, id: 'r2' }] }))
+    expect(filled.next.rivals.map((r) => r.enemyType)).toEqual(['Punks', 'Gangers', UNDETERMINED])
+    expect(filled.lines).toEqual([`Rival ${UNDETERMINED} → Gangers`])
+
+    const created = apply(gangers, {}, sheet({ rivals: [known] }))
+    expect(created.next.rivals).toHaveLength(2)
+    expect(created.next.rivals[1]).toMatchObject({ enemyType: 'Gangers', tracked: false })
   })
 })
