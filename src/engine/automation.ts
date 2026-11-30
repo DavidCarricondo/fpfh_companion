@@ -6,11 +6,17 @@ import { allItems, currentWorld, rosterOf, type CampaignSheet } from './campaign
 import { debtIncrease, localRivals, upkeepCost } from './checks'
 import type { SheetOp } from './sheet'
 
+/** Lo que ya ha pasado en este turno y cuenta para los flags deducidos. */
+export interface TurnFacts {
+  /** El check de Find a Patron de este turno ha salido bien (aún no hay trabajo en la hoja). */
+  patronFound?: boolean
+}
+
 /**
  * Flags de los pasos que en v2 se deducen del estado (F2.12) y ya no se preguntan.
  * El resto (viajar, tipo de batalla, resultado…) los sigue marcando el jugador.
  */
-export function stateFlags(sheet: CampaignSheet): Record<string, boolean> {
+export function stateFlags(sheet: CampaignSheet, facts: TurnFacts = {}): Record<string, boolean> {
   const roster = rosterOf(sheet)
   return {
     'has-rivals': localRivals(sheet).length > 0,
@@ -21,7 +27,8 @@ export function stateFlags(sheet: CampaignSheet): Record<string, boolean> {
     'damaged-items': allItems(sheet).some(({ item }) => item.damaged),
     invaded: !!currentWorld(sheet)?.invaded,
     'tracking-invasions': sheet.invadedWorlds.length > 0,
-    'job-offer': sheet.patrons.some((p) => p.job && p.job.deadlineTurn >= sheet.turn),
+    // Un Patrón encontrado este turno ofrece trabajo aunque aún no se haya generado (p.77).
+    'job-offer': !!facts.patronFound || sheet.patrons.some((p) => p.job && p.job.deadlineTurn >= sheet.turn),
     'starting-rivals': sheet.rivals.length > 0,
     'starting-patrons': sheet.patrons.length > 0,
   }
