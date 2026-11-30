@@ -14,6 +14,8 @@ import { useAppStore } from '../../store/campaign'
 import type { Campaign } from '../../store/types'
 import { useUiStore } from '../../store/ui'
 import { useApplySheet } from '../sheet/useApplySheet'
+import { summarize } from '../../engine/battleSummary'
+import { useTurnBattle } from '../battle/hooks'
 
 interface Props {
   campaign: Campaign
@@ -63,12 +65,26 @@ interface Part {
 function XpPanel({ campaign, turn, step, flags }: Props) {
   const apply = useApplySheet(campaign.id)
   const roster = rosterOf(campaign)
+  // v3 (F3.14): con una batalla cerrada en el turno, quién fue, las bajas y los huidos salen de ella.
+  const battle = useTurnBattle(campaign.id, turn)
+  const done = battle?.stage === 'done' ? battle : undefined
+  const summary = done ? summarize(done) : undefined
   const [parts, setParts] = useState<Record<string, Part>>({})
-  const [first, setFirst] = useState('')
-  const [unique, setUnique] = useState('')
+  const [first, setFirst] = useState(() => summary?.firstBloodBy?.id ?? '')
+  const [unique, setUnique] = useState(() => summary?.uniquesKilled.find((u) => u.by)?.by?.id ?? '')
   const awarded = useStepCount(campaign, turn, step.id, 'Experiencia') > 0
+  const fromBattle = (c: Character): Part | undefined => {
+    if (!done || !summary) return undefined
+    const b = done.crew.find((x) => x.id === c.id)
+    if (!b) return { in: false, casualty: false, fled: false }
+    return {
+      in: true,
+      casualty: b.status === 'casualty' || b.status === 'knocked-out',
+      fled: summary.fledEarly.some((f) => f.id === c.id),
+    }
+  }
   const part = (c: Character): Part =>
-    parts[c.id] ?? { in: c.status === 'active', casualty: false, fled: false }
+    parts[c.id] ?? fromBattle(c) ?? { in: c.status === 'active', casualty: false, fled: false }
   const set = (id: string, p: Partial<Part>) =>
     setParts((x) => ({ ...x, [id]: { ...part(roster.find((c) => c.id === id)!), ...p } }))
   const award = roster
@@ -93,6 +109,7 @@ function XpPanel({ campaign, turn, step, flags }: Props) {
         <h3 className="font-semibold text-emerald-200">
           Experiencia ({flags['battle-won'] ? 'ganada' : 'no ganada'})
         </h3>
+        {done && <p className="text-xs text-slate-400">Marcado con los datos de la batalla del turno.</p>}
         <table className="w-full text-sm">
           <thead className="text-left text-slate-400">
             <tr>

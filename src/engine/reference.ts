@@ -8,7 +8,7 @@ import type { TableDef, TableRow } from './types'
 /** "+1" → 1, "4\"" → 4, "+0 (forever)" → 0, 3 → 3. NaN si no empieza por un número. */
 export function parseStat(value: string | number | undefined): number {
   if (typeof value === 'number') return value
-  const m = /^\s*([+-−]?)\s*(\d+)/.exec(value ?? '')
+  const m = /^\s*([+\-−]?)\s*(\d+)/.exec(value ?? '')
   if (!m) return Number.NaN
   return (m[1] === '-' || m[1] === '−' ? -1 : 1) * Number(m[2])
 }

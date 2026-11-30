@@ -348,42 +348,87 @@ interface Job {
 
 ### 5.5 Batalla (v3)
 
+Modelo en `src/engine/battle.ts` (esquema Zod en `src/db/backup.ts`, con aserción de tipo). Cambios
+respecto al borrador original: `stage` (preparación, rondas, cerrada), `forcePlan` (lo elegido para
+generar la fuerza, para no perderlo al salir), el estado `knocked-out` (tres aturdimientos: sale de
+la mesa pero no tira herida), quién causó cada baja (`killedBy`, para la primera baja y el Unique
+abatido) y los contadores de moral de la ronda.
+
 ```ts
 interface Battle {
   id: string
+  campaignId: string
   turn: number
+  createdAt: string
   kind: 'opportunity' | 'patron' | 'rival' | 'quest' | 'invasion'
-  deployment: string
+  stage: 'setup' | 'rounds' | 'done'
+  deployment?: string
   notableSight?: string
   objective?: string
-  enemy: {
-    typeId: string
-    name: string
-    ai: 'A' | 'C' | 'D' | 'G' | 'R' | 'T' | 'B'
-    panic: [number, number]
-    seizeMod: number
-  }
+  rivalAttack?: string
+  questFinale: boolean
+  enemy?: EnemyType // fila de la subtabla: IA, Panic, Numbers, perfil, armas, reglas
+  forcePlan: { count?: number; weapon?: string; specialistWeapon?: string; uniques: string[] }
+  panicMod: number // ajuste manual (Veteran Opposition…)
   enemies: Combatant[]
   crew: Combatant[]
+  edge?: number // borde de entrada sorteado (1-4)
+  initiative?: { seized: boolean; acted: string[] }
   round: number
-  phase: 'seize' | 'reaction' | 'quick' | 'enemy' | 'slow' | 'end'
+  phase: 'reaction' | 'quick' | 'enemy' | 'slow' | 'end'
   casualtiesThisRound: number
+  extraMoraleDice: number // Enemy Boss abatido
+  stubbornUsed: boolean
   firstBloodBy?: string
   events: string[] // Battle Events en ronda 2 y 4
+  objectiveDone: boolean
+  sightTaken: boolean
+  starsUsed: StarOfTheStory[]
+  ended?:
+    | 'enemy-cleared'
+    | 'enemy-withdrew'
+    | 'crew-out'
+    | 'crew-left'
+    | 'time-to-go'
+    | 'brief-engagement'
+    | 'manual'
   result?: { won: boolean; heldTheField: boolean }
 }
 
 interface Combatant {
   id: string
+  side: 'crew' | 'enemy'
   name: string
   role?: 'specialist' | 'lieutenant' | 'unique'
-  stuns: number
-  status: 'active' | 'casualty' | 'bailed' | 'left-table'
-  reactionDie?: number
-  activated: boolean
   refId?: string
+  profile: { reactions?; speed; combat; toughness; weapons: string[]; save?; luck?; ai? }
+  rules?: string
+  fearless?: boolean
+  boss?: boolean
+  feral?: boolean
+  stuns: number
+  status: 'active' | 'casualty' | 'knocked-out' | 'bailed' | 'left-table'
+  outRound?: number
+  killedBy?: string
+  reactionDie?: number
+  acts?: 'quick' | 'slow'
+  activated: boolean
+  waiting?: boolean // Delayed
 }
 ```
+
+**Diario de la batalla.** Cada acción escribe una entrada `kind: 'battle'` con `battleId`, `round` y
+un parche (`battlePatch`) para deshacerla; las batallas se deshacen como una pila (solo la última
+entrada viva). Las acciones menores (activar, asignar un dado) llevan `minor` y solo se ven con la
+batalla desplegada; la crónica Markdown las omite. Al cerrar, una entrada `summary` resume la
+batalla y rellena los flags de la post-batalla (`battle-won`, `held-the-field`, `unique-killed`,
+tipo de misión, `invasion-threat`); deshacerla devuelve los flags a como estaban.
+
+**Contenido.** Las fichas de IA y el despliegue por IA (p.42-43, p.111) son la tabla de referencia
+`enemy-ai`. El resto de reglas de la batalla (Reacción, moral, aturdimiento, umbrales de disparo,
+fin de batalla, XP) están en el motor con su página citada. Las reglas especiales de los enemigos
+que cambian la contabilidad (Fearless, Stubborn, Invasion Threat, modificador a la iniciativa,
+salvación) se leen del texto de la fila y el jugador puede corregirlas.
 
 ## 6. Inventario de contenido
 
@@ -713,7 +758,7 @@ db.version(1).stores({
   settings: 'key',
 })
 // v2 (hecho en M6): el objeto Campaign crece (crew, ship…) → db.version(2) con upgrade()
-// v3: battles: 'id, campaignId, turn'
+// v3 (hecho en M9-M10): db.version(3).stores({ battles: 'id, campaignId, turn' })
 ```
 
 ### 11.2 Reglas
@@ -723,7 +768,7 @@ db.version(1).stores({
 - **Copia de seguridad:** _Exportar_ genera `fpc-backup-{campaña}-{fecha}.json` con `{ app: 'fpc', schemaVersion, exportedAt, campaign, turnProgress, log, battles }`. Opción de exportar todas las campañas.
 - **Recordatorio:** si pasan 5 turnos sin exportar, aviso discreto en la barra superior.
 - **Importar:** valida con Zod, migra si la versión es antigua, y si el id ya existe pregunta si sustituir o duplicar.
-- **Migraciones:** `schemaVersion` entero; una función pura `migrate(n → n+1)` por salto, con test de ida desde un fixture de cada versión.
+- **Migraciones:** `schemaVersion` entero; una función pura `migrate(n → n+1)` por salto, con test de ida desde un fixture de cada versión. Copias: v1 → v2 (hoja de campaña) y v2 → v3 (batallas).
 - **Contenido versionado:** cada entrada del diario guarda la versión del contenido usada; si una tabla cambia después (corrección de transcripción), las entradas antiguas mantienen su texto.
 - **Borrado:** borrar una campaña exige escribir su nombre y ofrece exportar antes.
 

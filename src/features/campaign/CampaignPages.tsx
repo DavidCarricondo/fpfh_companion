@@ -1,10 +1,10 @@
 /**
- * Pantallas de una campaña: Creación (#/c/:id/create), Turno (#/c/:id/turn), Diario (#/c/:id/log)
- * y Hoja (#/c/:id/sheet, v2).
+ * Pantallas de una campaña: Creación (#/c/:id/create), Turno (#/c/:id/turn), Diario (#/c/:id/log),
+ * Hoja (#/c/:id/sheet, v2) y Batalla (#/c/:id/battle, v3).
  */
 import * as Tabs from '@radix-ui/react-tabs'
 import { useState, type ReactNode } from 'react'
-import { Link, NavLink, useParams } from 'react-router'
+import { Link, NavLink, useParams, useSearchParams } from 'react-router'
 import { useAppStore } from '../../store/campaign'
 import { CREATION_TURN, type Campaign } from '../../store/types'
 import { ChecklistView } from '../checklist/ChecklistView'
@@ -20,6 +20,8 @@ import { CreationCrewPanel } from './CreationCrewPanel'
 import { warnings } from '../../engine/automation'
 import { progressKey } from '../../store/campaign'
 import { SheetView } from '../sheet/SheetPage'
+import { BattleView } from '../battle/BattleView'
+import { useTurnBattle } from '../battle/hooks'
 
 const sub = ({ isActive }: { isActive: boolean }) =>
   `inline-flex min-h-11 items-center rounded-md px-3 text-sm ${
@@ -61,6 +63,9 @@ function CampaignShell({
           </NavLink>
           <NavLink to={`/c/${campaign.id}/sheet`} className={sub}>
             Hoja
+          </NavLink>
+          <NavLink to={`/c/${campaign.id}/battle`} className={sub}>
+            Batalla
           </NavLink>
         </nav>
         <ResourceBar campaign={campaign} />
@@ -131,7 +136,11 @@ function TabLabel({ campaign, tab }: { campaign: Campaign; tab: TurnTab }) {
 }
 
 export function TurnPage() {
-  const [tab, setTab] = useState('travel')
+  const [params] = useSearchParams()
+  const [tab, setTab] = useState(() => {
+    const t = params.get('tab')
+    return TURN_TABS.some((x) => x.id === t) ? t! : 'travel'
+  })
   return (
     <CampaignShell actions={(c) => <NewTurnDialog campaign={c} onDone={() => setTab('travel')} />}>
       {(c) => (
@@ -148,7 +157,8 @@ export function TurnPage() {
             ))}
           </Tabs.List>
           {TURN_TABS.map((t) => (
-            <Tabs.Content key={t.id} value={t.id} className="flex min-h-0 flex-1 flex-col">
+            <Tabs.Content key={t.id} value={t.id} className="flex min-h-0 flex-1 flex-col gap-3">
+              {t.id === 'battle' && <BattleLink campaign={c} />}
               <ChecklistView
                 campaign={c}
                 turn={c.turn}
@@ -161,6 +171,30 @@ export function TurnPage() {
       )}
     </CampaignShell>
   )
+}
+
+/** Acceso al asistente de batalla desde la pestaña Batalla del turno. */
+function BattleLink({ campaign }: { campaign: Campaign }) {
+  const battle = useTurnBattle(campaign.id, campaign.turn)
+  const state = !battle
+    ? 'Prepara el escenario y lleva las rondas con el asistente.'
+    : battle.stage === 'setup'
+      ? 'Batalla en preparación.'
+      : battle.stage === 'rounds'
+        ? `Batalla en curso: ronda ${battle.round}.`
+        : 'Batalla cerrada: el resultado ya está en la post-batalla.'
+  return (
+    <div className="flex flex-wrap items-center gap-3 rounded-xl border border-sky-900 bg-sky-950/30 p-3">
+      <p className="text-sm">{state}</p>
+      <Link to={`/c/${campaign.id}/battle`} className="btn-primary ml-auto">
+        {battle ? 'Abrir el asistente de batalla' : 'Asistente de batalla'} →
+      </Link>
+    </div>
+  )
+}
+
+export function BattlePage() {
+  return <CampaignShell>{(c) => <BattleView campaign={c} />}</CampaignShell>
 }
 
 export function SheetPage() {

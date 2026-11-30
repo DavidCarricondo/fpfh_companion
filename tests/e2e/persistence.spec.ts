@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { saved } from './saved'
 
 test('cerrar y reabrir a mitad de turno no pierde nada', async ({ page }) => {
   await page.goto('/')
@@ -16,6 +17,8 @@ test('cerrar y reabrir a mitad de turno no pierde nada', async ({ page }) => {
   await page.getByLabel('Ocultar no aplicables').check()
   const url = page.url()
 
+  await saved(page)
+
   await page.reload()
   await expect(page).toHaveURL(url)
   await expect(page.getByRole('switch', { name: '¿Viajas este turno?' })).toHaveAttribute(
@@ -30,6 +33,7 @@ test('cerrar y reabrir a mitad de turno no pierde nada', async ({ page }) => {
   // Nuevo turno también sobrevive a la recarga.
   await page.getByRole('button', { name: 'Nuevo turno' }).click()
   await page.getByRole('button', { name: /Empezar/ }).click()
+  await saved(page)
   await page.reload()
   await expect(page.getByRole('link', { name: 'Turno 2' })).toBeVisible()
 

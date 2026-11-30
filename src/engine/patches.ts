@@ -78,3 +78,34 @@ export function patchesOverlap(a: StatePatch, b: StatePatch): boolean {
   const kb = keysOf(b)
   return keysOf(a).some((x) => kb.some((y) => keysOverlap(x, y)))
 }
+
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null
+
+/**
+ * Deja `draft` igual que `next` tocando solo lo que cambia, para que los parches de Immer sean
+ * pequeños (un campo, no el objeto entero). `next` es un valor plano (JSON).
+ */
+export function syncDraft(
+  draft: Record<string, unknown> | unknown[],
+  next: Record<string, unknown> | unknown[],
+) {
+  if (Array.isArray(draft) && Array.isArray(next)) {
+    if (draft.length > next.length) draft.length = next.length
+    next.forEach((v, i) => syncValue(draft as unknown[], i, v))
+    return
+  }
+  const d = draft as Record<string, unknown>
+  const n = next as Record<string, unknown>
+  for (const k of Object.keys(d)) if (!(k in n)) delete d[k]
+  for (const [k, v] of Object.entries(n)) syncValue(d, k, v)
+}
+
+function syncValue(target: Record<string, unknown> | unknown[], key: string | number, v: unknown) {
+  const t = target as Record<string | number, unknown>
+  const cur = t[key]
+  if (isObject(cur) && isObject(v) && Array.isArray(cur) === Array.isArray(v)) {
+    syncDraft(cur as Record<string, unknown>, v as Record<string, unknown>)
+  } else if (cur !== v) {
+    t[key] = v
+  }
+}

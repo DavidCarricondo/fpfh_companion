@@ -21,7 +21,12 @@ export function PersistenceGate({ children }: { children: ReactNode }) {
         text: 'No se pudo guardar el último cambio. Exporta una copia de seguridad por si acaso.',
       })
     }
-    startPersistence(getDb(), onError).then(
+    // Escrituras pendientes en <html data-saving>: las pruebas e2e esperan a "false" antes de recargar.
+    const onPending = (n: number) => {
+      document.documentElement.dataset.saving = n > 0 ? 'true' : 'false'
+    }
+    onPending(0)
+    startPersistence(getDb(), onError, onPending).then(
       (p) => {
         if (cancelled) p.stop()
         else {

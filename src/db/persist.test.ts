@@ -64,6 +64,23 @@ describe('diffState', () => {
 })
 
 describe('persistencia en Dexie', () => {
+  it('avisa de las escrituras pendientes hasta que todo está guardado', async () => {
+    const seen: number[] = []
+    persistence = await startPersistence(
+      db,
+      (e) => {
+        throw e
+      },
+      (n) => seen.push(n),
+    )
+    const id = st().createCampaign({ name: 'Nova', settings })
+    st().addNote({ campaignId: id, turn: 1, text: 'x' })
+    expect(seen.at(-1)).toBeGreaterThan(0)
+    await persistence.flush()
+    expect(seen.at(-1)).toBe(0)
+    expect(Math.max(...seen)).toBe(2)
+  })
+
   it('cerrar y reabrir no pierde nada (N1.3)', async () => {
     persistence = await startPersistence(db, (e) => {
       throw e
@@ -116,7 +133,7 @@ describe('persistencia en Dexie', () => {
     expect((await db.log.get(n))!.undone).toBe(true)
     st().deleteCampaign(id)
     await persistence.flush()
-    expect(await loadState(db)).toEqual({ campaigns: {}, progress: {}, log: [] })
+    expect(await loadState(db)).toEqual({ campaigns: {}, progress: {}, log: [], battles: {} })
   })
 
   it('la escritura es atómica: si falla una parte, no se guarda nada', async () => {

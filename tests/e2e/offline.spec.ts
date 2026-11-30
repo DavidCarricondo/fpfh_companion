@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { saved } from './saved'
 
 test('en modo avión la app abre, guarda y exporta (N1.1)', async ({ page, context }) => {
   await page.goto('/')
@@ -7,10 +8,12 @@ test('en modo avión la app abre, guarda y exporta (N1.1)', async ({ page, conte
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready
   })
+  await saved(page)
   await page.reload()
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true)
 
   await context.setOffline(true)
+  await saved(page)
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Campañas' })).toBeVisible()
 
@@ -35,6 +38,7 @@ test('en modo avión la app abre, guarda y exporta (N1.1)', async ({ page, conte
   expect(json.suggestedFilename()).toMatch(/^fpc-backup-modo-avion-.*\.json$/)
 
   // …y sigue ahí tras recargar sin red.
+  await saved(page)
   await page.reload()
   await expect(page.getByText('Sin red')).toBeVisible()
   // La biblioteca de tablas también funciona.

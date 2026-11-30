@@ -3,7 +3,7 @@
  */
 import Dexie, { type Table } from 'dexie'
 import { migrateCampaignV1toV2 } from './migrations'
-import type { Campaign, LogEntry, TurnProgress } from '../store/types'
+import type { Battle, Campaign, LogEntry, TurnProgress } from '../store/types'
 
 export interface SettingRow {
   key: string
@@ -16,6 +16,7 @@ export class FpcDb extends Dexie {
   declare turnProgress: Table<TurnProgress, [string, number]>
   declare log: Table<LogEntry, string>
   declare settings: Table<SettingRow, string>
+  declare battles: Table<Battle, string>
 
   constructor(name = 'fpc') {
     super(name)
@@ -36,5 +37,7 @@ export class FpcDb extends Dexie {
             if (c.schemaVersion === 1) Object.assign(c, migrateCampaignV1toV2(c))
           }),
       )
+    // v3: asistente de batalla (spec §5.5).
+    this.version(3).stores({ battles: 'id, campaignId, turn' })
   }
 }

@@ -14,6 +14,9 @@ import { useAppStore } from '../../store/campaign'
 import type { Campaign, TurnProgress } from '../../store/types'
 import { flagLabel } from '../checklist/flags'
 import { useApplySheet } from '../sheet/useApplySheet'
+import { summarize } from '../../engine/battleSummary'
+import { useTurnBattle } from '../battle/hooks'
+import { Aftermath, SummaryList } from '../battle/SummaryView'
 
 interface Props {
   campaign: Campaign
@@ -27,9 +30,11 @@ interface Props {
 
 export function PhaseCards(props: Props) {
   const { campaign, phases, flags } = props
-  if (!campaign.settings.automation) return null
+  const aftermath = phases.includes('post-battle') ? <BattleAftermathCard {...props} /> : null
+  if (!campaign.settings.automation) return aftermath
   return (
     <div className="space-y-3">
+      {aftermath}
       {phases.includes('travel') && flags.traveling && <ArrivalCard {...props} />}
       {phases.includes('world') && <WorldStartCard {...props} />}
       {phases.includes('world') && <TasksCard {...props} />}
@@ -245,6 +250,18 @@ function TasksCard({ campaign, turn, steps, progress, onOpenStep }: Props) {
         </div>
       )}
     </section>
+  )
+}
+
+/** v3 (F3.14): lo que deja planteado la batalla cerrada del turno. */
+function BattleAftermathCard({ campaign, turn }: Props) {
+  const battle = useTurnBattle(campaign.id, turn)
+  if (!battle || battle.stage !== 'done') return null
+  return (
+    <div className="space-y-2">
+      <SummaryList battle={battle} summary={summarize(battle)} />
+      <Aftermath campaign={campaign} battle={battle} summary={summarize(battle)} />
+    </div>
   )
 }
 
