@@ -249,6 +249,7 @@ describe('store de campaña', () => {
       campaign: { ...st().campaigns[id]!, name: 'Importada', turn: 4 },
       turnProgress: [{ campaignId: id, turn: 4, checked: {}, flags: { invaded: true } }],
       log: [st().log[0]!],
+      battles: [],
     }
     expect(() => st().importCampaign(data, 'add')).toThrow('Ya existe')
     st().importCampaign(data, 'replace')
@@ -267,7 +268,7 @@ describe('store de campaña', () => {
 
   it('hydrate ordena el diario por id', () => {
     const e = (id: string) => ({ id, campaignId: 'c', turn: 1, at: '', kind: 'note' as const, text: id })
-    st().hydrate({ campaigns: {}, progress: {}, log: [e('02'), e('01')] })
+    st().hydrate({ campaigns: {}, progress: {}, log: [e('02'), e('01')], battles: {} })
     expect(st().log.map((x) => x.id)).toEqual(['01', '02'])
   })
 

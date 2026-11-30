@@ -1,24 +1,56 @@
 /**
- * Diario agrupado por turno y fase (F1.18, F1.19).
+ * Diario agrupado por turno y fase (F1.18, F1.19). Cada batalla (v3, F3.15) es una sola entrada
+ * resumen que se despliega por rondas.
  */
 import { useState } from 'react'
 import { canUndo, useAppStore } from '../../store/campaign'
 import { CREATION_TURN, type LogEntry } from '../../store/types'
 import { PHASE_LABELS } from '../labels'
 
-interface Group {
-  turn: number
-  phase: string
+/** Una batalla con todas sus entradas, en el sitio de la primera. */
+interface BattleItem {
+  battleId: string
   entries: LogEntry[]
 }
 
-function groupEntries(entries: LogEntry[]): Group[] {
-  const out: Group[] = []
+type Item = LogEntry | BattleItem
+const isBattle = (i: Item): i is BattleItem => 'battleId' in i && 'entries' in i
+const firstOf = (i: Item): LogEntry => (isBattle(i) ? i.entries[0]! : i)
+
+interface Group {
+  turn: number
+  phase: string
+  entries: Item[]
+}
+
+/** Junta las entradas de cada batalla en un solo elemento. */
+function collapseBattles(entries: readonly LogEntry[]): Item[] {
+  const out: Item[] = []
+  const battles = new Map<string, BattleItem>()
   for (const e of entries) {
+    if (!e.battleId) {
+      out.push(e)
+      continue
+    }
+    const b = battles.get(e.battleId)
+    if (b) b.entries.push(e)
+    else {
+      const item = { battleId: e.battleId, entries: [e] }
+      battles.set(e.battleId, item)
+      out.push(item)
+    }
+  }
+  return out
+}
+
+function groupEntries(items: Item[]): Group[] {
+  const out: Group[] = []
+  for (const item of items) {
+    const e = firstOf(item)
     const phase = e.phase ? PHASE_LABELS[e.phase] : 'General'
     const last = out[out.length - 1]
-    if (last && last.turn === e.turn && last.phase === phase) last.entries.push(e)
-    else out.push({ turn: e.turn, phase, entries: [e] })
+    if (last && last.turn === e.turn && last.phase === phase) last.entries.push(item)
+    else out.push({ turn: e.turn, phase, entries: [item] })
   }
   return out
 }
@@ -36,7 +68,8 @@ export function LogList({ campaignId, newestFirst = false, compact = false }: Pr
   const all = useAppStore((s) => s.log)
   const entries = all.filter((e) => e.campaignId === campaignId)
   if (entries.length === 0) return <p className="text-sm text-slate-400">Aún no hay entradas.</p>
-  const groups = groupEntries(newestFirst ? [...entries].reverse() : entries)
+  const items = collapseBattles(entries)
+  const groups = groupEntries(newestFirst ? items.reverse() : items)
   return (
     <div className="space-y-4">
       {groups.map((g, i) => (
@@ -45,13 +78,59 @@ export function LogList({ campaignId, newestFirst = false, compact = false }: Pr
             {g.turn === CREATION_TURN ? 'Creación' : `Turno ${g.turn} · ${g.phase}`}
           </h3>
           <ul className="space-y-1">
-            {g.entries.map((e) => (
-              <LogItem key={e.id} entry={e} compact={compact} />
-            ))}
+            {g.entries.map((e) =>
+              isBattle(e) ? (
+                <BattleLog key={e.battleId} item={e} compact={compact} />
+              ) : (
+                <LogItem key={e.id} entry={e} compact={compact} />
+              ),
+            )}
           </ul>
         </section>
       ))}
     </div>
+  )
+}
+
+/** Batalla desplegable: resumen arriba y, dentro, las entradas por ronda. */
+function BattleLog({ item, compact }: { item: BattleItem; compact: boolean }) {
+  const live = item.entries.filter((e) => !e.undone)
+  const summary = [...live].reverse().find((e) => e.summary)
+  const discarded = live.at(-1)?.text === 'Batalla descartada'
+  const lastRound = Math.max(0, ...live.map((e) => e.round ?? 0))
+  const title = summary
+    ? summary.text
+    : discarded
+      ? 'Batalla descartada'
+      : lastRound > 0
+        ? `Batalla en curso · ronda ${lastRound}`
+        : 'Batalla en preparación'
+  const rounds = new Map<number, LogEntry[]>()
+  for (const e of item.entries) {
+    const list = rounds.get(e.round ?? 0) ?? []
+    list.push(e)
+    rounds.set(e.round ?? 0, list)
+  }
+  return (
+    <li className={`rounded-md border border-slate-800 px-2 py-1 ${compact ? 'text-xs' : 'text-sm'}`}>
+      <details>
+        <summary className="cursor-pointer font-medium text-slate-100">⚔ {title}</summary>
+        <div className="mt-1 space-y-2">
+          {[...rounds.entries()].map(([round, list]) => (
+            <section key={round} aria-label={round === 0 ? 'Preparación' : `Ronda ${round}`}>
+              <h4 className="text-xs font-semibold text-slate-400">
+                {round === 0 ? 'Preparación' : `Ronda ${round}`}
+              </h4>
+              <ul className="space-y-0.5">
+                {list.map((e) => (
+                  <LogItem key={e.id} entry={e} compact={compact} />
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+      </details>
+    </li>
   )
 }
 
@@ -61,7 +140,7 @@ function LogItem({ entry: e, compact }: { entry: LogEntry; compact: boolean }) {
   const setEntryNote = useAppStore((s) => s.setEntryNote)
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(e.note ?? '')
-  const muted = e.kind === 'state-change' || e.kind === 'step-done'
+  const muted = e.kind === 'state-change' || e.kind === 'step-done' || e.minor
 
   return (
     <li

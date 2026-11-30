@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react'
 import { getTable } from '../../content'
 import { formatDice, rollDice, type Rng } from '../../engine/dice'
 import { LookupError, resolveRoll, type RollResolution } from '../../engine/lookup'
-import type { StepDef, StepPhase, TableDef } from '../../engine/types'
+import type { StepDef, StepPhase, TableDef, TableRow } from '../../engine/types'
 import { cryptoRng } from '../../lib/random'
 import { ulid } from '../../lib/ulid'
 import { asEffects, defaultTarget, effectNeeds, planEffects, type EffectChoices } from '../../engine/effects'
@@ -34,8 +34,18 @@ interface Pending {
   parentId?: string
 }
 
+/** Resultado confirmado (para quien usa el panel dentro de un flujo, como el asistente de batalla). */
+export interface ConfirmedRoll {
+  table: TableDef
+  row: TableRow
+  resolution: RollResolution
+  entryId: string
+}
+
 interface Props {
   tableId: string
+  /** Se llama al confirmar cualquier tirada del panel (también las encadenadas). */
+  onConfirmed?(roll: ConfirmedRoll): void
   /** Si hay contexto de campaña, el resultado se puede confirmar en el diario. */
   context?: TableContext
   /** Columna preseleccionada para tablas multicolumna (F1.13). */
@@ -43,7 +53,7 @@ interface Props {
   rng?: Rng
 }
 
-export function TablePanel({ tableId, context, suggestColumn, rng = cryptoRng }: Props) {
+export function TablePanel({ tableId, context, suggestColumn, onConfirmed, rng = cryptoRng }: Props) {
   const [current, setCurrent] = useState<Pending>({ tableId })
   const [queue, setQueue] = useState<Pending[]>([])
   const [seq, setSeq] = useState(0)
@@ -83,6 +93,7 @@ export function TablePanel({ tableId, context, suggestColumn, rng = cryptoRng }:
         context={context}
         suggestColumn={suggestColumn}
         rng={rng}
+        {...(onConfirmed ? { onConfirmed } : {})}
         onFollow={(res, index, parentId) => {
           const mapped: Pending[] = res.next.map((n) => ({
             tableId: n.tableId,
@@ -103,6 +114,7 @@ interface RollViewProps {
   context?: TableContext
   suggestColumn?: (table: TableDef) => string | undefined
   rng: Rng
+  onConfirmed?(roll: ConfirmedRoll): void
   onFollow(res: RollResolution, index: number, parentId?: string): void
 }
 
@@ -115,7 +127,7 @@ function previewIds(): () => string {
 /** Fila de Baseline Human: perfil de las especies "As Baseline Human". */
 const baselineRow = () => getTable('crew-type')?.rows.find((r) => r.result === 'Baseline Human')
 
-function RollView({ table, pending, context, suggestColumn, rng, onFollow }: RollViewProps) {
+function RollView({ table, pending, context, suggestColumn, rng, onConfirmed, onFollow }: RollViewProps) {
   const confirmRoll = useAppStore((s) => s.confirmRoll)
   const campaign = useAppStore((s) => (context ? s.campaigns[context.campaignId] : undefined))
   const undoEntry = useAppStore((s) => s.undoEntry)
@@ -217,6 +229,7 @@ function RollView({ table, pending, context, suggestColumn, rng, onFollow }: Rol
       ...(ops?.length ? { ops } : {}),
     })
     setConfirmedId(id)
+    onConfirmed?.({ table, row: res.match.row, resolution: res, entryId: id })
     showToast({
       text: `Anotado: ${table.name} → ${res.match.row.result}`,
       action: {

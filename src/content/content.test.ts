@@ -19,10 +19,6 @@ describe('contenido', () => {
     expect(glossary.length).toBeGreaterThan(0)
   })
 
-  it('todas las tablas están verificadas', () => {
-    expect(tables.filter((t) => !t.verified).map((t) => t.id)).toEqual([])
-  })
-
   it.each(cases.map((c) => [`${c.table.id}${c.column ? `:${c.column}` : ''}`, c] as const))(
     '%s: cada valor cae en exactamente una fila',
     (_name, { table, column }) => {

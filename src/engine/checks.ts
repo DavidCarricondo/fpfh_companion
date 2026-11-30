@@ -5,6 +5,7 @@
  *
  * Cada fórmula cita su página. Puro: la tirada llega hecha y los ids, con `newId`.
  */
+import { enemyCount, hasLieutenant, specialistCount } from './battleSetup'
 import { allItems, currentWorld, isBot, rosterOf, type CampaignSheet, type Character } from './campaign'
 import type { DiceSpec } from './dice'
 import { normalizeItemName } from './reference'
@@ -641,11 +642,20 @@ const enemyNumbers: CheckDef = {
   options: [
     { id: 'numbers', kind: 'count', label: 'Numbers del enemigo (+N)', min: -3, max: 6 },
     { id: 'short', kind: 'toggle', label: 'Despliegas 2 o más tripulantes por debajo del tamaño de campaña' },
+    {
+      id: 'scenario',
+      kind: 'count',
+      label:
+        'Ajustes del escenario (final de Quest o Defend +1, Brought friends o Assault +1, Invasión +2, Small encounter −1…)',
+      min: -3,
+      max: 4,
+    },
   ],
   modifiers: (ctx) => {
     const d = ctx.sheet.settings.difficulty
     return [
       ...mod('numbers', 'Numbers', num(ctx, 'numbers')),
+      ...mod('scenario', 'escenario', num(ctx, 'scenario')),
       ...mod('short', 'tripulación reducida', bool(ctx, 'short') ? -1 : 0),
       ...mod(
         'difficulty',
@@ -656,19 +666,17 @@ const enemyNumbers: CheckDef = {
   },
   evaluate: (ctx, total) => {
     const d = ctx.sheet.settings.difficulty
-    let n = Math.max(1, total)
+    const n = enemyCount(total, d)
     const notes: string[] = []
-    if (d === 'easy' && n >= 5) {
-      n -= 1
+    if (d === 'easy' && n < Math.max(1, total))
       notes.push('Easy: se quita un enemigo básico (había 5 o más).')
-    }
     if (d === 'challenging' || d === 'hardcore' || d === 'insanity')
       notes.push(
         'Challenging o superior: los dados con 1 o 2 se cuentan como 3 (p.65; p.93 dice repetirlos).',
       )
-    const specialists = (n >= 7 ? 2 : n >= 3 ? 1 : 0) + (d === 'insanity' ? 1 : 0)
+    const specialists = specialistCount(n, d)
     const parts = [plural(n, 'enemigo', 'enemigos'), plural(specialists, 'Especialista', 'Especialistas')]
-    if (n >= 4) parts.push('un Lugarteniente (Blade y +1 Combat Skill)')
+    if (hasLieutenant(n)) parts.push('un Lugarteniente (Blade y +1 Combat Skill)')
     return { label: parts.join(' · '), notes }
   },
 }

@@ -1,0 +1,70 @@
+{
+  "id": "enemy-ai",
+  "name": "Enemy AI Types",
+  "aliases": ["AI Type", "Enemy Movement", "Enemy Deployment"],
+  "page": [42, 43, 93, 111],
+  "group": "enemies",
+  "notes": "The AI Type column of the enemy tables indicates the AI to use (p.93). It is up to the player to decide how strictly to adhere to these (p.42). Set up the enemy first, then your forces, ensuring no figures from opposing forces are within 18\" of each other at the beginning of the game; the enemy is always assigned to the edge opposite yours (p.111).",
+  "fieldDefs": [
+    { "id": "code", "label": "Code" },
+    { "id": "deployment", "label": "Set up" }
+  ],
+  "rows": [
+    {
+      "result": "Aggressive",
+      "detail": "Aggressive enemies with opponents in sight will advance at least half a move towards them, attempting to remain in Cover if possible. Enemies that are unable to see any opposition, or which are within 12\", will advance as fast as possible towards the nearest opponent, attempting to enter into a Brawl. They will not enter a Brawl with an opponent that has higher Combat Skill. Heavy weapon figures will not move if they have a Line of Sight to a target. Aggressive enemies will not Aim (p.46).",
+      "fields": {
+        "code": "A",
+        "deployment": "One \"cluster\" with 1\" between each figure."
+      }
+    },
+    {
+      "result": "Cautious",
+      "detail": "Cautious enemies will attempt to stay in Cover whenever possible. Figures with an opponent in sight and range will remain where they are and take Aimed shots. Otherwise, they will advance in or behind terrain features, trying to establish Line of Sight to opposing figures. They will attempt to engage targets at as close to maximum range as possible, and will not advance voluntarily within 12\" of opposition. As a general rule, they will not enter Brawling combat.",
+      "fields": {
+        "code": "C",
+        "deployment": "Two \"groups\", 6\" apart. Members of those groups should be 1.5-2\" apart."
+      }
+    },
+    {
+      "result": "Defensive",
+      "detail": "Defensive enemies will advance to weapons range, but will remain in their initial half of the table, and will remain in Cover or behind terrain whenever possible. Once in position, they will fire from those positions, standing still to Aim, and will move to Brawl if opponents enter their terrain features and they have equal or better Combat Skill. If a terrain feature with friendlies has been entered by the player's forces, those within adjacent features will move to reinforce.",
+      "fields": {
+        "code": "D",
+        "deployment": "Divided evenly among 3 \"teams\". Teams are placed 8\" apart. Team members should be 1-2\" apart, depending on terrain."
+      }
+    },
+    {
+      "result": "Guardian",
+      "detail": "Guardian enemies are attached to another figure, and must always remain within 3\" of that figure, if possible. They will move at the same pace and attack the same targets using the same methods (firing / Brawling), whenever possible. A Unique Individual with Guardian AI must be attached to a figure in the enemy force: the Lieutenant, if one is present; otherwise a random non-Specialist figure (p.93).",
+      "fields": {
+        "code": "G"
+      }
+    },
+    {
+      "result": "Rampage",
+      "detail": "Rampaging enemies will move as fast as possible towards the closest opponent, and will always attempt to enter Brawling combat. Rampagers with Heavy weapons will stand still and fire, if in sight of a target. Rampaging enemies will not Aim (p.46).",
+      "fields": {
+        "code": "R",
+        "deployment": "One \"cluster\" with 1\" between each figure."
+      }
+    },
+    {
+      "result": "Tactical",
+      "detail": "Tactical enemies will advance at half speed, always retaining Cover where possible. They will cross open ground at full speed, if needed. They will attempt to close to within 12\" of their opponents, then will move to outflank and get clear Line of Sight where possible. If within one move and possessing higher combat skill, they will enter a brawl; otherwise they will fire. If they have a clear shot and are in Cover, they will remain in place to Aim. Tactical enemies will attempt to remain within 3\" of a friendly figure whenever possible.",
+      "fields": {
+        "code": "T",
+        "deployment": "Divided evenly among 3 \"teams\". Teams are placed 8\" apart. Team members should be 1-2\" apart, depending on terrain."
+      }
+    },
+    {
+      "result": "Beast",
+      "detail": "Beast enemies will always attempt to move as far as possible towards the nearest opponent, while remaining in Cover. They will only break Cover if they can enter a Brawl within two moves. Otherwise they will move to break Line of Sight and maneuver closer. When possible, Beasts will attempt to remain within 2\" of a friendly figure, attacking the same targets.",
+      "fields": {
+        "code": "B",
+        "deployment": "Set up in pairs. Divide the table in 3 roughly equal parts, and place one pair in each, evenly spaced. Each pair should have 2\" between figures. Any odd figure left over is set up on its own."
+      }
+    }
+  ],
+  "verified": true
+}

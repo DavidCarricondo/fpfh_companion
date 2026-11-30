@@ -5,12 +5,12 @@
  * Varias: `{ app: 'fpc', schemaVersion, exportedAt, campaigns: [{ campaign, turnProgress, log, battles }] }`.
  */
 import { z } from 'zod'
-import type { Campaign, CampaignData, LogEntry, TurnProgress } from '../store/types'
-import { migrateBackupV1toV2 } from './migrations'
+import type { Battle, Campaign, CampaignData, LogEntry, TurnProgress } from '../store/types'
+import { migrateBackupV1toV2, migrateBackupV2toV3 } from './migrations'
 
 export const APP_ID = 'fpc'
 /** Versión actual del esquema de datos. Subirla exige añadir `migrations[anterior]`. */
-export const SCHEMA_VERSION = 2
+export const SCHEMA_VERSION = 3
 
 export class BackupError extends Error {
   override name = 'BackupError'
@@ -169,6 +169,107 @@ export const turnProgressSchema = z.object({
     .optional(),
 })
 
+const statePatch = z.object({ forward: z.array(jsonPatch), inverse: z.array(jsonPatch) })
+
+// --- Batallas (v3, spec §5.5) -----------------------------------------------------------------------
+
+const aiCode = z.enum(['A', 'C', 'D', 'G', 'R', 'T', 'B'])
+const profile = z.object({
+  reactions: int.optional(),
+  speed: int,
+  combat: int,
+  toughness: int,
+  weapons: z.array(z.string()),
+  save: int.optional(),
+  luck: int.optional(),
+  ai: aiCode.optional(),
+})
+const combatant = z.object({
+  id: z.string().min(1),
+  side: z.enum(['crew', 'enemy']),
+  name: z.string(),
+  role: z.enum(['specialist', 'lieutenant', 'unique']).optional(),
+  refId: z.string().optional(),
+  profile,
+  rules: z.string().optional(),
+  fearless: z.boolean().optional(),
+  boss: z.boolean().optional(),
+  feral: z.boolean().optional(),
+  stuns: int.min(0),
+  status: z.enum(['active', 'casualty', 'knocked-out', 'bailed', 'left-table']),
+  outRound: int.optional(),
+  killedBy: z.string().optional(),
+  reactionDie: int.optional(),
+  acts: z.enum(['quick', 'slow']).optional(),
+  activated: z.boolean(),
+  waiting: z.boolean().optional(),
+})
+const enemyType = z.object({
+  tableId: z.string(),
+  name: z.string(),
+  ai: aiCode,
+  panic: z.tuple([int, int]),
+  numbers: int,
+  speed: int,
+  combat: int,
+  toughness: int,
+  weapons: z.string(),
+  rules: z.string().optional(),
+  seizeMod: int,
+  fearless: z.boolean(),
+  stubborn: z.boolean(),
+  invasionThreat: z.boolean(),
+  save: int.optional(),
+})
+
+export const battleSchema = z.object({
+  id: z.string().min(1),
+  campaignId: z.string().min(1),
+  turn: int.min(0),
+  createdAt: z.string(),
+  kind: z.enum(['opportunity', 'patron', 'rival', 'quest', 'invasion']),
+  stage: z.enum(['setup', 'rounds', 'done']),
+  deployment: z.string().optional(),
+  notableSight: z.string().optional(),
+  objective: z.string().optional(),
+  rivalAttack: z.string().optional(),
+  questFinale: z.boolean(),
+  enemy: enemyType.optional(),
+  forcePlan: z.object({
+    count: int.optional(),
+    weapon: z.string().optional(),
+    specialistWeapon: z.string().optional(),
+    uniques: z.array(z.string()),
+  }),
+  panicMod: int,
+  enemies: z.array(combatant),
+  crew: z.array(combatant),
+  edge: int.optional(),
+  initiative: z.object({ seized: z.boolean(), acted: z.array(z.string()) }).optional(),
+  round: int.min(0),
+  phase: z.enum(['reaction', 'quick', 'enemy', 'slow', 'end']),
+  casualtiesThisRound: int.min(0),
+  extraMoraleDice: int.min(0),
+  stubbornUsed: z.boolean(),
+  firstBloodBy: z.string().optional(),
+  events: z.array(z.string()),
+  objectiveDone: z.boolean(),
+  sightTaken: z.boolean(),
+  starsUsed: z.array(z.enum(['timeToGo', 'lookedWorse', 'mate', 'luckyShot', 'rainyDay'])),
+  ended: z
+    .enum([
+      'enemy-cleared',
+      'enemy-withdrew',
+      'crew-out',
+      'crew-left',
+      'time-to-go',
+      'brief-engagement',
+      'manual',
+    ])
+    .optional(),
+  result: z.object({ won: z.boolean(), heldTheField: z.boolean() }).optional(),
+})
+
 export const logEntrySchema = z.object({
   id: z.string().min(1),
   campaignId: z.string().min(1),
@@ -206,15 +307,25 @@ export const logEntrySchema = z.object({
   parentId: z.string().optional(),
   checkedSlot: z.object({ stepId: z.string(), slot: z.number().int().min(0) }).optional(),
   contentVersion: z.string().optional(),
-  revert: z.object({ type: z.literal('turn'), from: z.number().int().min(0) }).optional(),
-  patch: z.object({ forward: z.array(jsonPatch), inverse: z.array(jsonPatch) }).optional(),
+  revert: z
+    .union([
+      z.object({ type: z.literal('turn'), from: z.number().int().min(0) }),
+      z.object({ type: z.literal('flags'), before: z.record(z.string(), z.boolean().nullable()) }),
+    ])
+    .optional(),
+  patch: statePatch.optional(),
+  battleId: z.string().optional(),
+  round: int.min(0).optional(),
+  battlePatch: statePatch.optional(),
+  minor: z.boolean().optional(),
+  summary: z.boolean().optional(),
 })
 
 const campaignDataSchema = z.object({
   campaign: campaignSchema,
   turnProgress: z.array(turnProgressSchema),
   log: z.array(logEntrySchema),
-  battles: z.array(z.unknown()).default([]),
+  battles: z.array(battleSchema).default([]),
 })
 
 const header = { app: z.literal(APP_ID), schemaVersion: z.number().int(), exportedAt: z.string() }
@@ -229,6 +340,7 @@ type Assert<T extends true> = T
 export type _CampaignMatches = Assert<Equals<z.infer<typeof campaignSchema>, Campaign>>
 export type _ProgressMatches = Assert<Equals<z.infer<typeof turnProgressSchema>, TurnProgress>>
 export type _LogMatches = Assert<Equals<z.infer<typeof logEntrySchema>, LogEntry>>
+export type _BattleMatches = Assert<Equals<z.infer<typeof battleSchema>, Battle>>
 
 // --- Migraciones ------------------------------------------------------------------------------
 
@@ -237,6 +349,7 @@ type Raw = Record<string, unknown>
 /** `migrations[n]` convierte una copia de la versión n a la n+1. Funciones puras. */
 export const migrations: Readonly<Record<number, (raw: Raw) => Raw>> = {
   1: migrateBackupV1toV2,
+  2: migrateBackupV2toV3,
 }
 
 export function migrate(
@@ -283,16 +396,19 @@ export function parseBackup(text: string): CampaignData[] {
   const list = 'campaigns' in r.data ? r.data.campaigns : [r.data]
   return list.map((d) => {
     const id = d.campaign.id
-    if (d.turnProgress.some((p) => p.campaignId !== id) || d.log.some((e) => e.campaignId !== id))
+    if (
+      d.turnProgress.some((p) => p.campaignId !== id) ||
+      d.log.some((e) => e.campaignId !== id) ||
+      d.battles.some((b) => b.campaignId !== id)
+    )
       throw new BackupError(`La copia de "${d.campaign.name}" mezcla datos de otra campaña.`)
-    return { campaign: d.campaign, turnProgress: d.turnProgress, log: d.log }
+    return { campaign: d.campaign, turnProgress: d.turnProgress, log: d.log, battles: d.battles }
   })
 }
 
 export function buildBackup(list: readonly CampaignData[], exportedAt: string): string {
   const head = { app: APP_ID, schemaVersion: SCHEMA_VERSION, exportedAt }
-  const entry = (d: CampaignData) => ({ ...d, battles: [] as unknown[] })
-  const body = list.length === 1 ? { ...head, ...entry(list[0]!) } : { ...head, campaigns: list.map(entry) }
+  const body = list.length === 1 ? { ...head, ...list[0]! } : { ...head, campaigns: list }
   return JSON.stringify(body, null, 2) + '\n'
 }
 
@@ -323,10 +439,34 @@ export function duplicateCampaign(data: CampaignData, newId: () => string, name:
       return { ...e, id: nid, campaignId: id }
     })
     .map((e) => (e.parentId ? { ...e, parentId: ids.get(e.parentId) ?? e.parentId } : e))
+  // Batallas: id nuevo, y las entradas del diario y sus parches apuntan al nuevo.
+  const battleIds = new Map(data.battles.map((b) => [b.id, newId()]))
+  const repath = (p: { op: 'add' | 'remove' | 'replace'; path: (string | number)[]; value?: unknown }) => {
+    const first = p.path[0]
+    const mapped = typeof first === 'string' ? battleIds.get(first) : undefined
+    return mapped ? { ...p, path: [mapped, ...p.path.slice(1)] } : p
+  }
+  const relog = log.map((e) => {
+    if (!e.battleId) return e
+    const bid = battleIds.get(e.battleId) ?? e.battleId
+    return {
+      ...e,
+      battleId: bid,
+      ...(e.battlePatch
+        ? {
+            battlePatch: {
+              forward: e.battlePatch.forward.map(repath),
+              inverse: e.battlePatch.inverse.map(repath),
+            },
+          }
+        : {}),
+    }
+  })
   const { lastBackup: _lb, ...campaign } = data.campaign
   return {
     campaign: { ...campaign, id, name },
     turnProgress: data.turnProgress.map((p) => ({ ...p, campaignId: id })),
-    log,
+    log: relog,
+    battles: data.battles.map((b) => ({ ...b, id: battleIds.get(b.id)!, campaignId: id })),
   }
 }

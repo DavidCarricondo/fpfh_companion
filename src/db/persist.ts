@@ -7,7 +7,7 @@
  * es una comparación de referencias.
  */
 import { progressKey, useAppStore, type AppState } from '../store/campaign'
-import type { Campaign, LogEntry, TurnProgress } from '../store/types'
+import type { Battle, Campaign, LogEntry, TurnProgress } from '../store/types'
 import { PREF_KEYS, useUiStore, type UiPrefs } from '../store/ui'
 import type { FpcDb } from './db'
 
@@ -15,12 +15,13 @@ export interface Changes {
   campaigns: { put: Campaign[]; del: string[] }
   progress: { put: TurnProgress[]; del: [string, number][] }
   log: { put: LogEntry[]; del: string[] }
+  battles: { put: Battle[]; del: string[] }
 }
 
 export function isEmpty(c: Changes): boolean {
   return (
     c.campaigns.put.length + c.campaigns.del.length + c.progress.put.length + c.progress.del.length === 0 &&
-    c.log.put.length + c.log.del.length === 0
+    c.log.put.length + c.log.del.length + c.battles.put.length + c.battles.del.length === 0
   )
 }
 
@@ -29,6 +30,7 @@ export function diffState(prev: AppState, next: AppState): Changes {
     campaigns: { put: [], del: [] },
     progress: { put: [], del: [] },
     log: { put: [], del: [] },
+    battles: { put: [], del: [] },
   }
   if (prev.campaigns !== next.campaigns) {
     for (const [id, c] of Object.entries(next.campaigns))
@@ -49,13 +51,22 @@ export function diffState(prev: AppState, next: AppState): Changes {
     }
     ch.log.del.push(...before.keys())
   }
+  // Instancias anteriores a v3 (tests, estado guardado viejo) pueden no traer batallas.
+  const pb = prev.battles ?? {}
+  const nb = next.battles ?? {}
+  if (pb !== nb) {
+    for (const [id, b] of Object.entries(nb)) if (pb[id] !== b) ch.battles.put.push(b)
+    for (const id of Object.keys(pb)) if (!(id in nb)) ch.battles.del.push(id)
+  }
   return ch
 }
 
 export async function writeChanges(db: FpcDb, ch: Changes): Promise<void> {
   if (isEmpty(ch)) return
-  await db.transaction('rw', db.campaigns, db.turnProgress, db.log, async () => {
+  await db.transaction('rw', [db.campaigns, db.turnProgress, db.log, db.battles], async () => {
     if (ch.campaigns.del.length) await db.campaigns.bulkDelete(ch.campaigns.del)
+    if (ch.battles.del.length) await db.battles.bulkDelete(ch.battles.del)
+    if (ch.battles.put.length) await db.battles.bulkPut(ch.battles.put)
     if (ch.progress.del.length) await db.turnProgress.bulkDelete(ch.progress.del)
     if (ch.log.del.length) await db.log.bulkDelete(ch.log.del)
     if (ch.campaigns.put.length) await db.campaigns.bulkPut(ch.campaigns.put)
@@ -65,13 +76,22 @@ export async function writeChanges(db: FpcDb, ch: Changes): Promise<void> {
 }
 
 export async function loadState(db: FpcDb): Promise<AppState> {
-  const [campaigns, progress, log] = await db.transaction('r', db.campaigns, db.turnProgress, db.log, () =>
-    Promise.all([db.campaigns.toArray(), db.turnProgress.toArray(), db.log.toArray()]),
+  const [campaigns, progress, log, battles] = await db.transaction(
+    'r',
+    [db.campaigns, db.turnProgress, db.log, db.battles],
+    () =>
+      Promise.all([
+        db.campaigns.toArray(),
+        db.turnProgress.toArray(),
+        db.log.toArray(),
+        db.battles.toArray(),
+      ]),
   )
   return {
     campaigns: Object.fromEntries(campaigns.map((c) => [c.id, c])),
     progress: Object.fromEntries(progress.map((p) => [progressKey(p.campaignId, p.turn), p])),
     log,
+    battles: Object.fromEntries(battles.map((b) => [b.id, b])),
   }
 }
 

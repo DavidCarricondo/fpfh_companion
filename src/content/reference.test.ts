@@ -17,6 +17,9 @@ describe('referencia de especies y equipo', () => {
     expect(parseStat('-1')).toBe(-1)
     expect(parseStat(3)).toBe(3)
     expect(parseStat('—')).toBeNaN()
+    // Regresión: el signo no debe comerse el primer dígito.
+    expect(parseStat('12')).toBe(12)
+    expect(parseStat('−2')).toBe(-2)
   })
 
   it('perfiles: Baseline Human, Bot, Primary Aliens y Strange Characters (con "As Baseline Human")', () => {

@@ -3,7 +3,8 @@
  * Puro: recibe la fecha de exportación para que el resultado sea reproducible.
  *
  * Es una crónica: incluye tiradas, notas y batallas; omite pasos marcados, respuestas a las
- * preguntas de fase y entradas deshechas.
+ * preguntas de fase y entradas deshechas. Cada batalla (v3) sale como su línea resumen con las
+ * rondas debajo; las entradas menores (activaciones, dados de Reacción) no salen.
  */
 import type { StepPhase } from '../../engine/types'
 import { CREATION_TURN, type Campaign, type LogEntry } from '../../store/types'
@@ -40,12 +41,43 @@ function entryLines(e: LogEntry, depth: number): string[] {
   return out
 }
 
+/**
+ * Batallas en la crónica: la entrada resumen (o la primera, si la batalla no se cerró) hace de
+ * raíz, y las demás cuelgan de ella con "Ronda N:" delante, en el sitio donde empezó la batalla.
+ */
+function battleChronicle(entries: LogEntry[]): LogEntry[] {
+  const byBattle = new Map<string, LogEntry[]>()
+  for (const e of entries) if (e.battleId) byBattle.set(e.battleId, [...(byBattle.get(e.battleId) ?? []), e])
+  const out: LogEntry[] = []
+  const done = new Set<string>()
+  for (const e of entries) {
+    if (!e.battleId) {
+      out.push(e)
+      continue
+    }
+    if (done.has(e.battleId)) continue
+    done.add(e.battleId)
+    const list = byBattle.get(e.battleId)!
+    const root = [...list].reverse().find((x) => x.summary) ?? list[0]!
+    const rootId = `battle:${e.battleId}`
+    out.push({ ...root, id: rootId, phase: 'battle' })
+    for (const x of list) {
+      if (x === root) continue
+      const prefix = x.round ? `Ronda ${x.round}: ` : ''
+      out.push({ ...x, phase: 'battle', text: prefix + x.text, parentId: rootId })
+    }
+  }
+  return out
+}
+
 export function formatDate(d: Date): string {
   return d.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })
 }
 
 export function logToMarkdown(campaign: Campaign, log: readonly LogEntry[], exportedAt: Date): string {
-  const entries = log.filter((e) => e.campaignId === campaign.id && !e.undone && CHRONICLE_KINDS.has(e.kind))
+  const entries = battleChronicle(
+    log.filter((e) => e.campaignId === campaign.id && !e.undone && CHRONICLE_KINDS.has(e.kind) && !e.minor),
+  )
   const kept = new Set(entries.map((e) => e.id))
   const children = new Map<string, LogEntry[]>()
   const roots: LogEntry[] = []

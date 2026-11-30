@@ -100,3 +100,49 @@ describe('markdownFileName', () => {
     expect(markdownFileName({ ...campaign, name: '¡¡!!' }, exportedAt)).toBe('diario-campana-2026-11-27.md')
   })
 })
+
+describe('batallas en la crónica (v3)', () => {
+  it('la batalla sale como su resumen con las rondas debajo, sin entradas menores', async () => {
+    const { logToMarkdown } = await import('./markdown')
+    const base = {
+      campaignId: 'c',
+      turn: 3,
+      at: '2026-11-30T10:00:00Z',
+      kind: 'battle' as const,
+      battleId: 'B',
+    }
+    const log = [
+      {
+        ...base,
+        id: '01',
+        phase: 'battle-setup' as const,
+        round: 0,
+        text: 'Batalla abierta: preparación del escenario',
+      },
+      { ...base, id: '02', phase: 'battle' as const, round: 1, text: 'Ana actúa', minor: true },
+      { ...base, id: '03', phase: 'battle' as const, round: 1, text: 'Baja: Gangers 1 (Ana)' },
+      { ...base, id: '04', phase: 'battle' as const, round: 2, text: 'Moral (ronda 2): 1 → huyen Gangers 2' },
+      {
+        ...base,
+        id: '05',
+        phase: 'battle' as const,
+        round: 2,
+        text: 'Batalla: Gangers — Ganada',
+        summary: true,
+      },
+    ]
+    const campaign = { id: 'c', name: 'Nova', turn: 3 } as Parameters<typeof logToMarkdown>[0]
+    const md = logToMarkdown(campaign, log, new Date('2026-11-30T12:00:00Z'))
+    expect(md).toContain(
+      [
+        '### Batalla',
+        '',
+        '- Batalla: Gangers — Ganada',
+        '  - Batalla abierta: preparación del escenario',
+        '  - Ronda 1: Baja: Gangers 1 (Ana)',
+        '  - Ronda 2: Moral (ronda 2): 1 → huyen Gangers 2',
+      ].join('\n'),
+    )
+    expect(md).not.toContain('Ana actúa')
+  })
+})

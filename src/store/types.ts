@@ -2,6 +2,7 @@
  * Tipos del estado (spec §5.3, §5.4 y §11.1). Se persisten con Dexie (src/db).
  * La hoja de campaña (v2) se define en el motor: src/engine/campaign.ts.
  */
+import type { Battle } from '../engine/battle'
 import type { CampaignSheet } from '../engine/campaign'
 import type { StatePatch } from '../engine/patches'
 import type { TaskId } from '../engine/checks'
@@ -80,15 +81,30 @@ export interface LogEntry {
   checkedSlot?: { stepId: string; slot: number }
   /** Versión del contenido con que se resolvió la tirada (§11.2). */
   contentVersion?: string
-  /** Cambio de estado reversible: Nuevo turno (F1.7) vuelve al turno anterior. */
-  revert?: { type: 'turn'; from: number }
+  /**
+   * Cambio de estado reversible: Nuevo turno (F1.7) vuelve al turno anterior; el cierre de una
+   * batalla (v3) devuelve los flags del turno a como estaban.
+   */
+  revert?: { type: 'turn'; from: number } | { type: 'flags'; before: Record<string, boolean | null> }
   /** v2: parches del cambio aplicado a la campaña, para deshacerlo (F2.11). */
   patch?: StatePatch
+  /** v3: batalla a la que pertenece la entrada y ronda en que ocurrió (0 = preparación). */
+  battleId?: string
+  round?: number
+  /** v3: parches sobre las batallas (`battles[battleId]…`), para deshacer. */
+  battlePatch?: StatePatch
+  /** v3: entrada menor (activaciones, dados de Reacción…): solo se ve con la batalla desplegada. */
+  minor?: boolean
+  /** v3: entrada resumen de una batalla cerrada (F3.15). */
+  summary?: boolean
 }
 
-/** Todo lo de una campaña: lo que va en una copia de seguridad (§11.2). Las batallas llegan en v3. */
+export type { Battle } from '../engine/battle'
+
+/** Todo lo de una campaña: lo que va en una copia de seguridad (§11.2). */
 export interface CampaignData {
   campaign: Campaign
   turnProgress: TurnProgress[]
   log: LogEntry[]
+  battles: Battle[]
 }

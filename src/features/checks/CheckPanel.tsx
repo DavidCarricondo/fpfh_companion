@@ -14,6 +14,7 @@ import {
   runCheck,
   type CheckContext,
   type CheckDef,
+  type CheckResult,
   type CheckRoll,
   type OptionValue,
   type TaskId,
@@ -37,9 +38,22 @@ interface Props {
   tasks?: Readonly<Record<string, TaskId>>
   flags: Readonly<Record<string, boolean>>
   rng?: Rng
+  /** Opciones ya rellenas (p. ej. desde el asistente de batalla). */
+  initialOptions?: Readonly<Record<string, OptionValue>>
+  /** Se llama al confirmar, con el resultado anotado. */
+  onConfirmed?(res: CheckResult): void
 }
 
-export function CheckPanel({ campaign, turn, step, tasks, flags, rng = cryptoRng }: Props) {
+export function CheckPanel({
+  campaign,
+  turn,
+  step,
+  tasks,
+  flags,
+  rng = cryptoRng,
+  initialOptions,
+  onConfirmed,
+}: Props) {
   const ids = [step.check!, ...(ALTERNATIVES[step.check!] ?? [])]
   const [current, setCurrent] = useState(ids[0]!)
   const def = getCheck(current)
@@ -71,6 +85,8 @@ export function CheckPanel({ campaign, turn, step, tasks, flags, rng = cryptoRng
         tasks={tasks}
         flags={flags}
         rng={rng}
+        {...(initialOptions ? { initialOptions } : {})}
+        {...(onConfirmed ? { onConfirmed } : {})}
       />
     </div>
   )
@@ -89,11 +105,21 @@ function rollFromDraft(spec: DiceSpec, draft: DiceDraft): CheckRoll | undefined 
   return r.natural !== undefined ? { dice: [], natural: r.natural } : undefined
 }
 
-function CheckView({ def, campaign, turn, step, tasks, flags, rng }: Props & { def: CheckDef; rng: Rng }) {
+function CheckView({
+  def,
+  campaign,
+  turn,
+  step,
+  tasks,
+  flags,
+  rng,
+  initialOptions,
+  onConfirmed,
+}: Props & { def: CheckDef; rng: Rng }) {
   const confirmCheck = useAppStore((s) => s.confirmCheck)
   const undoEntry = useAppStore((s) => s.undoEntry)
   const showToast = useUiStore((s) => s.showToast)
-  const [options, setOptions] = useState<Record<string, OptionValue>>({})
+  const [options, setOptions] = useState<Record<string, OptionValue>>(() => ({ ...initialOptions }))
   const [disabled, setDisabled] = useState<Set<string>>(new Set())
   const [draftState, setDraftState] = useState<{ key: string; draft: DiceDraft; source: 'manual' | 'auto' }>()
   const [note, setNote] = useState('')
@@ -161,6 +187,7 @@ function CheckView({ def, campaign, turn, step, tasks, flags, rng }: Props & { d
       note,
     })
     setConfirmedId(id)
+    onConfirmed?.(real)
     showToast({
       text: `Anotado: ${def.name} → ${real.outcome!.label}`,
       action: { label: 'Deshacer', run: () => undoEntry(id) },

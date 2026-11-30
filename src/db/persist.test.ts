@@ -116,7 +116,7 @@ describe('persistencia en Dexie', () => {
     expect((await db.log.get(n))!.undone).toBe(true)
     st().deleteCampaign(id)
     await persistence.flush()
-    expect(await loadState(db)).toEqual({ campaigns: {}, progress: {}, log: [] })
+    expect(await loadState(db)).toEqual({ campaigns: {}, progress: {}, log: [], battles: {} })
   })
 
   it('la escritura es atómica: si falla una parte, no se guarda nada', async () => {

@@ -14,6 +14,7 @@ export function campaignData(campaignId: string): CampaignData | undefined {
       .filter((p) => p.campaignId === campaignId)
       .sort((a, b) => a.turn - b.turn),
     log: s.log.filter((e) => e.campaignId === campaignId),
+    battles: Object.values(s.battles).filter((b) => b.campaignId === campaignId),
   }
 }
 
