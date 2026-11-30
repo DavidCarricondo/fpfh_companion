@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { saved } from './saved'
 
 test('v2: una tirada de creación construye la hoja, persiste al recargar y se deshace desde el diario', async ({
   page,
@@ -17,6 +18,8 @@ test('v2: una tirada de creación construye la hoja, persiste al recargar y se d
   await panel.getByLabel('Resultado D100').fill('30')
   await panel.getByLabel('Nombre del tripulante nuevo').fill('Krag')
   await panel.getByRole('button', { name: 'Confirmar' }).click()
+
+  await saved(page)
 
   await page.reload()
   await page.getByRole('link', { name: 'Hoja', exact: true }).click()

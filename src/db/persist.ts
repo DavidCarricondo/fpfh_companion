@@ -109,19 +109,31 @@ export interface Persistence {
   flush(): Promise<void>
 }
 
-/** Carga lo guardado, lo vuelca en los stores y empieza a guardar cada cambio. */
-export async function startPersistence(db: FpcDb, onError: (e: unknown) => void): Promise<Persistence> {
+/**
+ * Carga lo guardado, lo vuelca en los stores y empieza a guardar cada cambio. `onPending` recibe
+ * cuántas escrituras quedan en cola cada vez que cambia (0 = todo guardado).
+ */
+export async function startPersistence(
+  db: FpcDb,
+  onError: (e: unknown) => void,
+  onPending?: (pending: number) => void,
+): Promise<Persistence> {
   const [state, prefs] = await Promise.all([loadState(db), loadUiPrefs(db)])
   useAppStore.getState().hydrate(state)
   useUiStore.getState().hydratePrefs(prefs)
 
   // Cola: las escrituras se aplican en el mismo orden que las acciones.
   let queue = Promise.resolve()
+  let pending = 0
   const enqueue = (job: () => Promise<unknown>) => {
-    queue = queue.then(job).then(
-      () => undefined,
-      (e: unknown) => onError(e),
-    )
+    onPending?.(++pending)
+    queue = queue
+      .then(job)
+      .then(
+        () => undefined,
+        (e: unknown) => onError(e),
+      )
+      .finally(() => onPending?.(--pending))
   }
 
   const unsubApp = useAppStore.subscribe((next, prev) => {

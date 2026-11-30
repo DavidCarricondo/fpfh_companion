@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { saved } from './saved'
 import { execSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
@@ -23,6 +24,7 @@ test('el build de archivo único abre desde file://, sin recursos externos, y gu
   await page.getByLabel('Nombre').fill('Sin servidor')
   await page.getByRole('button', { name: 'Crear' }).click()
   await expect(page.getByRole('heading', { name: 'Sin servidor' })).toBeVisible()
+  await saved(page)
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Sin servidor' })).toBeVisible()
 })

@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { saved } from './saved'
 
 /** Copia de seguridad con una tripulación de 6 para no tener que crearla a mano. */
 function backup() {
@@ -172,6 +173,7 @@ test('v3: Opportunity completa en menos de 2 minutos, seis rondas sin perder la 
   await expect(page.getByRole('region', { name: 'Enemigos' }).getByText(/^Baja \(r\./)).toHaveCount(5)
 
   // --- Cierre y post-batalla (criterio 4) -------------------------------------------------------
+  await saved(page)
   await page.reload()
   await expect(page.getByRole('region', { name: 'Ronda' }).getByRole('paragraph')).toHaveText('Ronda 6')
   await page.getByRole('button', { name: 'Terminar la batalla antes…' }).click()
