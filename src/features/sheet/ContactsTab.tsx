@@ -4,6 +4,7 @@
 import { useState } from 'react'
 import { getTable } from '../../content'
 import type { CampaignSheet, Job, Licence, Patron, World } from '../../engine/campaign'
+import { jobDeadline } from '../../engine/automation'
 import { LICENCE_LABELS, type SheetOp } from '../../engine/sheet'
 import { ulid } from '../../lib/ulid'
 import { Card, ChipsField, NumberField, Row, TextField, Toggle } from './fields'
@@ -184,11 +185,22 @@ function PatronItem({ sheet, patron: p, apply }: TabProps & { patron: Patron }) 
         ...patch,
       },
     })
-  const late = p.job && p.job.deadlineTurn < sheet.turn
+  const late = p.job && jobDeadline(p.job, sheet.turn).late
   return (
     <li className="space-y-2 rounded-lg bg-slate-900 p-3">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="font-medium">{p.type}</span>
+        <select
+          aria-label="Tipo del Patrón"
+          value={p.type}
+          onChange={(e) => update({ type: e.target.value })}
+          className="field"
+        >
+          {(PATRON_TYPES.includes(p.type) ? PATRON_TYPES : [p.type, ...PATRON_TYPES]).map((t) => (
+            <option key={t} value={t}>
+              {t}
+            </option>
+          ))}
+        </select>
         <TextField
           label="Nombre del Patrón"
           placeholder="Nombre (opcional)"

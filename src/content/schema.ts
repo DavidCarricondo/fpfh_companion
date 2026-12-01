@@ -66,6 +66,7 @@ export const effectDefSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('addRival') }),
   z.strictObject({ type: z.literal('rivalType') }),
   z.strictObject({ type: z.literal('addPatron') }),
+  z.strictObject({ type: z.literal('patronType') }),
   z.strictObject({ type: z.literal('addItem'), kind: itemKind, name: z.string().min(1).optional() }),
   z.strictObject({
     type: z.literal('profile'),

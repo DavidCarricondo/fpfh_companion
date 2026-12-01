@@ -198,7 +198,11 @@ export function BattlePage() {
 }
 
 export function SheetPage() {
-  return <CampaignShell>{(c) => <SheetView campaign={c} />}</CampaignShell>
+  const [params] = useSearchParams()
+  const tab = params.get('tab')
+  return (
+    <CampaignShell>{(c) => <SheetView campaign={c} {...(tab ? { initialTab: tab } : {})} />}</CampaignShell>
+  )
 }
 
 export function LogPage() {

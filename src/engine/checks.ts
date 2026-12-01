@@ -6,11 +6,20 @@
  * Cada fórmula cita su página. Puro: la tirada llega hecha y los ids, con `newId`.
  */
 import { enemyCount, hasLieutenant, specialistCount } from './battleSetup'
-import { allItems, currentWorld, isBot, rosterOf, type CampaignSheet, type Character } from './campaign'
+import {
+  allItems,
+  currentWorld,
+  isBot,
+  localPatrons,
+  localRivals,
+  rosterOf,
+  UNDETERMINED,
+  type CampaignSheet,
+  type Character,
+} from './campaign'
 import type { DiceSpec } from './dice'
 import { normalizeItemName } from './reference'
 import type { SheetOp } from './sheet'
-import { UNDETERMINED } from './effects'
 
 export type TaskId = 'find-patron' | 'train' | 'trade' | 'recruit' | 'explore' | 'track' | 'repair' | 'decoy'
 
@@ -127,15 +136,7 @@ export function assigned(ctx: CheckContext, task: TaskId): Character[] {
 }
 
 /** Rivales en el mundo actual (los que se quedaron en otro mundo no cuentan). */
-export function localRivals(sheet: CampaignSheet) {
-  return sheet.rivals.filter((r) => !r.worldId || !sheet.currentWorldId || r.worldId === sheet.currentWorldId)
-}
-
-export function localPatrons(sheet: CampaignSheet) {
-  return sheet.patrons.filter(
-    (p) => !p.worldId || !sheet.currentWorldId || p.worldId === sheet.currentWorldId || p.persistent,
-  )
-}
+export { localPatrons, localRivals }
 
 function option<T extends OptionValue>(def: CheckDef, ctx: CheckContext, id: string): T {
   const o = def.options?.find((x) => x.id === id)
@@ -416,19 +417,36 @@ const findPatron: CheckDef = {
       ...mod('empath', 'Empath', who.filter((c) => isSpecies(c, 'Empath')).length),
     ]
   },
-  evaluate: (ctx, total) => ({
-    success: total >= 5,
-    label:
-      total >= 6
-        ? 'Dos Patrones: elige uno de los trabajos'
-        : total >= 5
-          ? 'Un Patrón ofrece trabajo'
-          : 'Nadie ofrece trabajo',
-    ops: spendOps(ctx),
-    ...(total >= 5
-      ? { notes: ['Genera el trabajo con las tablas de Patrón (paso «Generar cada oferta»).'] }
-      : {}),
-  }),
+  evaluate: (ctx, total) => {
+    // Cada Patrón encontrado se anota en el mundo actual con el tipo por tirar (tabla Patron).
+    const found = total >= 6 ? 2 : total >= 5 ? 1 : 0
+    const patrons: SheetOp[] = Array.from({ length: found }, () => ({
+      op: 'addPatron',
+      patron: {
+        id: ctx.newId(),
+        type: UNDETERMINED,
+        worldId: ctx.sheet.currentWorldId ?? '',
+        persistent: false,
+      },
+    }))
+    const notes = [
+      'Genera cada oferta con las tablas de Patrón (paso «Generar cada oferta»): la tabla Patron pone el tipo.',
+      ...(found === 2
+        ? ['Se anotan los dos Patrones; si no conservas el que descartes, quítalo en Hoja → Contactos.']
+        : []),
+    ]
+    return {
+      success: found > 0,
+      label:
+        found === 2
+          ? 'Dos Patrones: elige uno de los trabajos'
+          : found
+            ? 'Un Patrón ofrece trabajo'
+            : 'Nadie ofrece trabajo',
+      ops: [...spendOps(ctx), ...patrons],
+      ...(found ? { notes } : {}),
+    }
+  },
 }
 
 const recruit: CheckDef = {
