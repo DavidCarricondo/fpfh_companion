@@ -157,7 +157,7 @@ describe('descripciones y errores de la hoja', () => {
       {
         op: 'updatePatron',
         id: 'p',
-        patch: { name: 'Mr. X', job: { dangerPay: 1, timeTurns: 1, deadlineTurn: 4 } },
+        patch: { name: 'Mr. X' },
       },
       { op: 'setQuest', quest: { active: true, questRumors: 0, finaleNext: false, offWorld: false } },
       { op: 'setQuest', quest: { active: true, questRumors: 2, finaleNext: true, offWorld: true } },

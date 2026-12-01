@@ -16,7 +16,7 @@ export interface Campaign extends CampaignSheet {
   name: string
   createdAt: string
   updatedAt: string
-  schemaVersion: 2
+  schemaVersion: 3
   notes?: string
   /** Archivada (F1.1): no aparece en la lista principal, pero se conserva entera. */
   archived?: boolean

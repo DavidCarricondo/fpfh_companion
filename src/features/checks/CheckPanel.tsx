@@ -98,6 +98,9 @@ function previewIds(): () => string {
   return () => `preview-${++n}`
 }
 
+const pick = <T,>(list: readonly T[], rng: Rng): T =>
+  list[Math.min(list.length - 1, Math.floor(rng() * list.length))]!
+
 function rollFromDraft(spec: DiceSpec, draft: DiceDraft): CheckRoll | undefined {
   const r = readDraft(spec, draft)
   if (r.kind !== 'ok') return undefined
@@ -119,7 +122,16 @@ function CheckView({
   const confirmCheck = useAppStore((s) => s.confirmCheck)
   const undoEntry = useAppStore((s) => s.undoEntry)
   const showToast = useUiStore((s) => s.showToast)
-  const [options, setOptions] = useState<Record<string, OptionValue>>(() => ({ ...initialOptions }))
+  const [options, setOptions] = useState<Record<string, OptionValue>>(() => {
+    // Opciones «al azar» (p. ej. el contacto que ofrece con 6+): la app propone una con el Rng.
+    const out: Record<string, OptionValue> = { ...initialOptions }
+    for (const o of def.options ?? []) {
+      if (o.kind !== 'choice' || !o.random || out[o.id] !== undefined) continue
+      const choices = o.choices({ sheet: campaign, options: out, flags, newId: previewIds() })
+      if (choices.length) out[o.id] = pick(choices, rng).id
+    }
+    return out
+  })
   const [disabled, setDisabled] = useState<Set<string>>(new Set())
   const [draftState, setDraftState] = useState<{ key: string; draft: DiceDraft; source: 'manual' | 'auto' }>()
   const [note, setNote] = useState('')
@@ -257,6 +269,7 @@ function CheckView({
               )
             }
             const choices = o.choices(resolved)
+            if (o.random && choices.length === 0) return null
             return (
               <label key={o.id} className="flex flex-wrap items-center gap-2 text-sm">
                 <span className="min-w-48">{o.label}</span>
@@ -273,6 +286,15 @@ function CheckView({
                     </option>
                   ))}
                 </select>
+                {o.random && choices.length > 1 && (
+                  <button
+                    type="button"
+                    className="btn-ghost text-sm"
+                    onClick={() => setOption(o.id, pick(choices, rng).id)}
+                  >
+                    Al azar
+                  </button>
+                )}
               </label>
             )
           })}

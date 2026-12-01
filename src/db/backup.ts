@@ -6,11 +6,11 @@
  */
 import { z } from 'zod'
 import type { Battle, Campaign, CampaignData, LogEntry, TurnProgress } from '../store/types'
-import { migrateBackupV1toV2, migrateBackupV2toV3 } from './migrations'
+import { migrateBackupV1toV2, migrateBackupV2toV3, migrateBackupV3toV4 } from './migrations'
 
 export const APP_ID = 'fpc'
 /** Versión actual del esquema de datos. Subirla exige añadir `migrations[anterior]`. */
-export const SCHEMA_VERSION = 3
+export const SCHEMA_VERSION = 4
 
 export class BackupError extends Error {
   override name = 'BackupError'
@@ -56,13 +56,24 @@ const character = z.object({
   status: z.enum(['active', 'sick-bay', 'suspended', 'dead', 'left']),
   notes: z.string().optional(),
 })
-const job = z.object({
-  dangerPay: int,
-  timeTurns: int,
+const jobPart = z.enum(['patron', 'dangerPay', 'timeFrame', 'benefits', 'hazards', 'conditions'])
+const jobOffer = z.object({
+  id: z.string().min(1),
+  patronId: z.string().optional(),
+  patronType: z.string(),
+  patronName: z.string().optional(),
+  worldId: z.string(),
+  offeredTurn: int,
+  deadlineTurn: int.optional(),
+  dangerPay: int.min(0),
+  payRollTwice: z.boolean().optional(),
   benefits: z.string().optional(),
   hazards: z.string().optional(),
   conditions: z.string().optional(),
-  deadlineTurn: int,
+  status: z.enum(['offered', 'accepted', 'rejected', 'done', 'failed', 'expired']),
+  attempted: z.boolean().optional(),
+  rolled: z.array(jobPart).optional(),
+  resolvedTurn: int.optional(),
 })
 
 export const campaignSchema = z.object({
@@ -70,7 +81,7 @@ export const campaignSchema = z.object({
   name: z.string().min(1),
   createdAt: z.string(),
   updatedAt: z.string(),
-  schemaVersion: z.literal(2),
+  schemaVersion: z.literal(3),
   turn: int.min(0),
   settings: z.object({
     crewSize: z.union([z.literal(4), z.literal(5), z.literal(6)]),
@@ -127,9 +138,10 @@ export const campaignSchema = z.object({
       worldId: z.string(),
       persistent: z.boolean(),
       name: z.string().optional(),
-      job: job.optional(),
+      benefit: z.string().optional(),
     }),
   ),
+  jobs: z.array(jobOffer),
   rumors: int.min(0),
   quest: z
     .object({ active: z.boolean(), questRumors: int.min(0), finaleNext: z.boolean(), offWorld: z.boolean() })
@@ -350,6 +362,7 @@ type Raw = Record<string, unknown>
 export const migrations: Readonly<Record<number, (raw: Raw) => Raw>> = {
   1: migrateBackupV1toV2,
   2: migrateBackupV2toV3,
+  3: migrateBackupV3toV4,
 }
 
 export function migrate(

@@ -8,8 +8,11 @@
 import { enemyCount, hasLieutenant, specialistCount } from './battleSetup'
 import {
   allItems,
+  battleJob,
   currentWorld,
   isBot,
+  jobHas,
+  jobName,
   localPatrons,
   localRivals,
   rosterOf,
@@ -17,6 +20,7 @@ import {
   type CampaignSheet,
   type Character,
 } from './campaign'
+import { newOffer } from './jobs'
 import type { DiceSpec } from './dice'
 import { normalizeItemName } from './reference'
 import type { SheetOp } from './sheet'
@@ -73,6 +77,8 @@ export type CheckOption =
       label: string
       choices: (ctx: CheckContext) => Choice[]
       default?: (ctx: CheckContext) => string | undefined
+      /** La app propone una al azar (con el `Rng` del panel) y ofrece «Al azar». */
+      random?: boolean
     }
 
 export interface CheckModifier {
@@ -393,7 +399,7 @@ const findPatron: CheckDef = {
   id: 'find-patron',
   name: 'Find a Patron',
   page: [77, 124, 23],
-  formula: '1D6 + buscadores + Patrones conocidos + créditos: 5+ un Patrón, 6+ dos',
+  formula: '1D6 + buscadores + Patrones conocidos + créditos: 5+ una oferta, 6+ dos',
   dice: () => D6,
   threshold: () => '≥ 5',
   options: [
@@ -406,6 +412,13 @@ const findPatron: CheckDef = {
       default: (ctx) => Math.max(1, assigned(ctx, 'find-patron').length),
     },
     spend(),
+    {
+      id: 'contact',
+      kind: 'choice',
+      label: 'Con 6+, contacto que ofrece una de las dos (al azar)',
+      choices: (ctx) => localPatrons(ctx.sheet).map((p) => ({ id: p.id, label: p.name || p.type })),
+      random: true,
+    },
   ],
   modifiers: (ctx) => {
     const who = assigned(ctx, 'find-patron')
@@ -418,32 +431,32 @@ const findPatron: CheckDef = {
     ]
   },
   evaluate: (ctx, total) => {
-    // Cada Patrón encontrado se anota en el mundo actual con el tipo por tirar (tabla Patron).
+    // Una oferta no hace al Patrón contacto (pp.77, 119): se anotan ofertas, no Patrones.
     const found = total >= 6 ? 2 : total >= 5 ? 1 : 0
-    const patrons: SheetOp[] = Array.from({ length: found }, () => ({
-      op: 'addPatron',
-      patron: {
-        id: ctx.newId(),
-        type: UNDETERMINED,
-        worldId: ctx.sheet.currentWorldId ?? '',
-        persistent: false,
-      },
+    const contacts = localPatrons(ctx.sheet)
+    // Con 6+ y contactos, una de las dos es de un contacto al azar y la otra, de uno nuevo (p.77).
+    const contact =
+      found === 2 && contacts.length
+        ? (contacts.find((p) => p.id === str(ctx, 'contact')) ?? contacts[0])
+        : undefined
+    const where = { worldId: ctx.sheet.currentWorldId ?? '', turn: ctx.sheet.turn }
+    const offers: SheetOp[] = Array.from({ length: found }, (_, i) => ({
+      op: 'addJob',
+      job: newOffer({ id: ctx.newId(), ...where }, i === 0 ? contact : undefined),
     }))
     const notes = [
-      'Genera cada oferta con las tablas de Patrón (paso «Generar cada oferta»): la tabla Patron pone el tipo.',
-      ...(found === 2
-        ? ['Se anotan los dos Patrones; si no conservas el que descartes, quítalo en Hoja → Contactos.']
-        : []),
+      'Genera cada oferta en «Generar cada oferta de Patrón» y acepta una en «Aceptar o rechazar el trabajo».',
+      ...(contact ? [`Una de las ofertas es de tu contacto ${contact.name || contact.type}.`] : []),
     ]
     return {
       success: found > 0,
       label:
         found === 2
-          ? 'Dos Patrones: elige uno de los trabajos'
+          ? 'Dos ofertas: elige uno de los trabajos'
           : found
-            ? 'Un Patrón ofrece trabajo'
+            ? 'Una oferta de trabajo'
             : 'Nadie ofrece trabajo',
-      ops: [...spendOps(ctx), ...patrons],
+      ops: [...spendOps(ctx), ...offers],
       ...(found ? { notes } : {}),
     }
   },
@@ -892,14 +905,29 @@ const questProgress: CheckDef = {
   },
 }
 
+/** Trabajo de Patrón de esta batalla (si la batalla es de Patrón). */
+const paidJob = (ctx: CheckContext) =>
+  ctx.flags?.['patron-job'] ? battleJob(ctx.sheet, ctx.sheet.turn) : undefined
+
+/** ¿Salió bien el trabajo? Cerrado: su estado; aún aceptado: si ganaste cumpliendo el objetivo. */
+const jobSucceeded = (ctx: CheckContext) => {
+  const job = paidJob(ctx)
+  const won = ctx.options.won !== undefined ? ctx.options.won === true : !!ctx.flags?.['battle-won']
+  return job?.status === 'done' || (job?.status === 'accepted' && won)
+}
+
 const getPaid: CheckDef = {
   id: 'get-paid',
   name: 'Get Paid',
-  page: [120, 65],
+  page: [120, 65, 83],
   formula:
-    '1D6 (+1 Easy, + Danger Pay); si ganaste cumpliendo el objetivo, 1-2 cuenta como 3 (no en misiones de Rival). Final de Quest: 2D6 el mejor +1',
+    '1D6 (+1 Easy, + Danger Pay); si ganaste cumpliendo el objetivo, 1-2 cuenta como 3 (no en misiones de Rival). Final de Quest o «roll twice»: 2D6 el mejor (+1 en la final)',
   dice: (ctx) =>
-    bool(ctx, 'invasion') ? undefined : bool(ctx, 'finale') ? { dice: 2, sides: 6, keep: 'highest' } : D6,
+    bool(ctx, 'invasion')
+      ? undefined
+      : bool(ctx, 'finale') || bool(ctx, 'roll-twice')
+        ? { dice: 2, sides: 6, keep: 'highest' }
+        : D6,
   options: [
     {
       id: 'won',
@@ -925,8 +953,19 @@ const getPaid: CheckDef = {
       kind: 'count',
       label: 'Danger Pay del Patrón',
       min: 0,
-      default: (ctx) =>
-        ctx.flags?.['patron-job'] ? (ctx.sheet.patrons.find((p) => p.job)?.job?.dangerPay ?? 0) : 0,
+      default: (ctx) => {
+        const job = paidJob(ctx)
+        if (!job) return 0
+        // Demanding: el Danger Pay solo se cobra si la misión sale bien (pp.83-84).
+        if (jobHas(job, 'Demanding') && !jobSucceeded(ctx)) return 0
+        return job.dangerPay
+      },
+    },
+    {
+      id: 'roll-twice',
+      kind: 'toggle',
+      label: '«Roll twice»: 2 dados, el más alto (Danger Pay)',
+      default: (ctx) => !!paidJob(ctx)?.payRollTwice,
     },
   ],
   modifiers: (ctx) =>
@@ -946,6 +985,20 @@ const getPaid: CheckDef = {
     if (bool(ctx, 'won') && !bool(ctx, 'rival') && die <= 2) {
       pay += 3 - die
       notes.push(`Objetivo cumplido: el ${die} cuenta como 3.`)
+    }
+    const job = paidJob(ctx)
+    if (job) {
+      const ok = jobSucceeded(ctx)
+      if (jobHas(job, 'Demanding') && !ok)
+        notes.push(`${jobName(job)} es Demanding: sin Danger Pay al fallar.`)
+      else if (!ok)
+        notes.push('Danger Pay al fallar: se cobra porque el trabajo se intentó (interpretación de la app).')
+      if (job.benefits)
+        notes.push(
+          ok
+            ? `Benefit: ${job.benefits} — se cobra (aplícalo a mano).`
+            : `Benefit: ${job.benefits} — no se cobra (solo con éxito).`,
+        )
     }
     return {
       label: `+${plural(pay, 'crédito', 'créditos')}`,

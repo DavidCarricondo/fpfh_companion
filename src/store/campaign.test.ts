@@ -35,7 +35,7 @@ describe('store de campaña', () => {
     expect(st().campaigns[id]).toMatchObject({
       name: 'Nova',
       turn: 1,
-      schemaVersion: 2,
+      schemaVersion: 3,
       settings,
       crew: [],
       credits: 0,
@@ -351,5 +351,60 @@ describe('store de campaña', () => {
     st().undoEntry(second)
     st().undoEntry(first)
     expect(st().campaigns[id]).toMatchObject({ credits: 0, rumors: 1 })
+  })
+})
+
+describe('trabajos de Patrón en el store (docs/PATRON-JOBS.md)', () => {
+  beforeEach(() => resetAppStore())
+
+  const job = (id: string, over: Record<string, unknown> = {}) => ({
+    id,
+    patronType: 'Corporation',
+    worldId: '',
+    offeredTurn: 1,
+    dangerPay: 2,
+    status: 'offered' as const,
+    ...over,
+  })
+
+  it('Nuevo turno: caducan las ofertas vencidas (Vengeful aceptado → Rival) y se deshace con el turno', () => {
+    const id = st().createCampaign({ name: 'A', settings })
+    st().applySheet({
+      campaignId: id,
+      ops: [
+        { op: 'addJob', job: job('a', { deadlineTurn: 1 }) },
+        { op: 'addJob', job: job('b', { deadlineTurn: 2 }) },
+        { op: 'addJob', job: job('c', { status: 'accepted', deadlineTurn: 1, conditions: 'Vengeful' }) },
+      ],
+    })
+    const e = st().newTurn(id)!
+    const c = st().campaigns[id]!
+    expect(c.turn).toBe(2)
+    expect(c.jobs.map((j) => j.status)).toEqual(['expired', 'offered', 'expired'])
+    expect(c.rivals).toEqual([expect.objectContaining({ enemyType: 'Por determinar' })])
+    expect(st().log.find((x) => x.id === e)!.text).toMatch(
+      /^Empieza el turno 2 — Oferta caducada: Corporation/,
+    )
+
+    st().undoEntry(e)
+    expect(st().campaigns[id]!.turn).toBe(1)
+    expect(st().campaigns[id]!.jobs.map((j) => j.status)).toEqual(['offered', 'offered', 'accepted'])
+    expect(st().campaigns[id]!.rivals).toEqual([])
+  })
+
+  it('cerrar la batalla de Patrón cierra el trabajo aceptado (intentado; cumplido o fallido)', () => {
+    const id = st().createCampaign({ name: 'A', settings })
+    st().applySheet({ campaignId: id, ops: [{ op: 'addJob', job: job('a', { status: 'accepted' }) }] })
+    const battle = st().startBattle({ campaignId: id, turn: 1, kind: 'patron' })
+    const sid = st().finishBattle(battle, { won: false, heldTheField: false })!
+    expect(st().campaigns[id]!.jobs[0]).toMatchObject({ status: 'failed', attempted: true, resolvedTurn: 1 })
+    expect(st().log.find((x) => x.id === sid)!.text).toMatch(/— Trabajo fallido: Corporation$/)
+    st().undoEntry(sid)
+    expect(st().campaigns[id]!.jobs[0]!.status).toBe('accepted')
+
+    // Una batalla que no es de Patrón no toca el trabajo.
+    const other = st().startBattle({ campaignId: id, turn: 1, kind: 'opportunity' })
+    st().finishBattle(other, { won: true, heldTheField: true })
+    expect(st().campaigns[id]!.jobs[0]!.status).toBe('accepted')
   })
 })

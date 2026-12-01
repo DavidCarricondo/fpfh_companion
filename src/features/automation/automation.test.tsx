@@ -48,6 +48,8 @@ beforeEach(() => {
   })
 })
 
+const panel = (name: string) => within(screen.getByRole('region', { name }))
+
 async function openWorld() {
   const user = userEvent.setup()
   const router = createMemoryRouter(routes, { initialEntries: [`/c/${id}/turn`] })
@@ -87,7 +89,7 @@ describe('automatismos del turno (v2)', () => {
     expect(within(check).getByText('buscadores')).toBeInTheDocument()
     expect(within(check).getByText('Patrones conocidos')).toBeInTheDocument()
     await user.type(within(check).getByLabelText('Resultado D6'), '3')
-    expect(within(check).getByText('Un Patrón ofrece trabajo')).toBeInTheDocument()
+    expect(within(check).getByText('Una oferta de trabajo')).toBeInTheDocument()
     await user.click(within(check).getByRole('button', { name: 'Confirmar' }))
     const entry = st().log.at(-1)!
     expect(entry).toMatchObject({
@@ -95,7 +97,7 @@ describe('automatismos del turno (v2)', () => {
       check: { id: 'find-patron', natural: 3, total: 5, success: true },
     })
     expect(entry.text).toBe(
-      'Find a Patron [3 + 1 buscadores + 1 Patrones conocidos = 5 (≥ 5)]: ✓ Un Patrón ofrece trabajo — Nuevo Patrón: Por determinar',
+      'Find a Patron [3 + 1 buscadores + 1 Patrones conocidos = 5 (≥ 5)]: ✓ Una oferta de trabajo — Oferta nueva',
     )
     expect(st().progress[progressKey(id, 1)]!.checked['world.tasks.find-patron']).toEqual([true])
     expect(
@@ -103,10 +105,14 @@ describe('automatismos del turno (v2)', () => {
         '¿Tienes ofertas de trabajo de Patrón? Sí',
       ),
     ).toBeInTheDocument()
-    // B: el Patrón encontrado queda en la hoja, por determinar, y aparece en la tarjeta del mundo.
-    expect(st().campaigns[id]!.patrons.map((x) => x.type)).toEqual(['Corporation', 'Por determinar'])
+    // Una oferta no hace al Patrón contacto: los contactos no cambian; la oferta sale en la tarjeta.
+    expect(st().campaigns[id]!.patrons.map((x) => x.type)).toEqual(['Corporation'])
+    expect(st().campaigns[id]!.jobs).toEqual([
+      expect.objectContaining({ patronType: 'Por determinar', status: 'offered', offeredTurn: 1 }),
+    ])
     const world = screen.getByRole('region', { name: 'Mundo actual' })
-    expect(within(world).getByText('Patrones locales (2)')).toBeInTheDocument()
+    expect(within(world).getByText('Patrones locales (1)')).toBeInTheDocument()
+    expect(within(world).getByText('Ofertas de este turno (1)')).toBeInTheDocument()
     expect(within(world).getByText('Por determinar')).toBeInTheDocument()
   })
 
@@ -125,22 +131,55 @@ describe('automatismos del turno (v2)', () => {
           rival: { id: 'r', name: 'Vex', enemyType: 'Gangers', worldId: 'w', tracked: true },
         },
         { op: 'addRival', rival: { id: 'r2', name: '', enemyType: 'Punks', worldId: 'x', tracked: false } },
+        { op: 'updatePatron', id: 'p', patch: { worldId: 'w' } },
         {
-          op: 'updatePatron',
-          id: 'p',
-          patch: {
+          op: 'addJob',
+          job: {
+            id: 'j1',
+            patronId: 'p',
+            patronType: 'Corporation',
             worldId: 'w',
-            job: { dangerPay: 2, timeTurns: 1, deadlineTurn: 0, hazards: 'Very dangerous' },
+            offeredTurn: 1,
+            deadlineTurn: 0,
+            dangerPay: 2,
+            hazards: 'Very dangerous',
+            status: 'offered',
           },
         },
         {
-          op: 'addPatron',
-          patron: {
-            id: 'q',
-            type: 'Wealthy Individual',
+          op: 'addJob',
+          job: {
+            id: 'j2',
+            patronType: 'Wealthy Individual',
             worldId: 'w',
-            persistent: false,
-            job: { dangerPay: 1, timeTurns: 2, deadlineTurn: 2 },
+            offeredTurn: 1,
+            deadlineTurn: 2,
+            dangerPay: 3,
+            payRollTwice: true,
+            status: 'offered',
+          },
+        },
+        {
+          op: 'addJob',
+          job: {
+            id: 'j3',
+            patronType: 'Secretive Group',
+            worldId: 'w',
+            offeredTurn: 1,
+            dangerPay: 1,
+            rolled: ['timeFrame'],
+            status: 'accepted',
+          },
+        },
+        {
+          op: 'addJob',
+          job: {
+            id: 'j4',
+            patronType: 'Lejano',
+            worldId: 'x',
+            offeredTurn: 1,
+            dangerPay: 1,
+            status: 'offered',
           },
         },
       ],
@@ -155,14 +194,129 @@ describe('automatismos del turno (v2)', () => {
         .getAllByRole('listitem')
         .map((li) => li.textContent),
     ).toEqual(['Vex · Gangers · rastreado'])
-    expect(within(world).getByText('Caducado (era hasta el turno 0)')).toBeInTheDocument()
-    expect(within(world).getByText('Hazards: Very dangerous')).toBeInTheDocument()
-    expect(within(world).getByText('Hasta el turno 2 (este y 1 más)')).toBeInTheDocument()
-    expect(within(world).getByRole('link', { name: 'Editar Rivales, Patrones y trabajos' })).toHaveAttribute(
+    // Contactos locales, sin trabajo; las ofertas van aparte.
+    expect(
+      within(within(world).getByRole('list', { name: 'Patrones locales' }))
+        .getAllByRole('listitem')
+        .map((li) => li.textContent),
+    ).toEqual(['Corporation'])
+    const offers = within(world).getByRole('list', { name: 'Ofertas de este turno' })
+    expect(
+      within(offers)
+        .getAllByRole('listitem')
+        .map((li) => li.firstElementChild!.textContent),
+    ).toEqual([
+      'Corporation · contacto · Ofrecido',
+      'Wealthy Individual · Patrón nuevo · Ofrecido',
+      'Secretive Group · Patrón nuevo · Aceptado',
+    ])
+    expect(within(offers).getByText('Caducado (era hasta el turno 0)')).toBeInTheDocument()
+    expect(within(offers).getByText('Hazards: Very dangerous')).toBeInTheDocument()
+    expect(within(offers).getByText('Hasta el turno 2 (este y 1 más)')).toBeInTheDocument()
+    expect(within(offers).getByText(/\+3, paga con 2 dados/)).toBeInTheDocument()
+    expect(within(offers).getByText('Sin plazo')).toBeInTheDocument()
+    expect(within(world).getByRole('link', { name: 'Editar Rivales, Patrones y ofertas' })).toHaveAttribute(
       'href',
       `/c/${id}/sheet?tab=contacts`,
     )
   })
+
+  it('trabajo de Patrón de principio a fin: Find a Patron 6 → oferta → aceptar → batalla → cobro → contacto', async () => {
+    const user = await openWorld()
+    const tasks = screen.getByRole('region', { name: 'Tareas de la tripulación' })
+    await user.selectOptions(within(tasks).getByLabelText('Tarea de Shi'), 'find-patron')
+    await user.click(within(tasks).getByRole('button', { name: 'Find a Patron: Shi →' }))
+
+    // 6+ con un contacto: una oferta es suya (propuesto al azar; solo hay uno) y la otra, nueva.
+    const check = panel('Find a Patron')
+    expect(check.getByLabelText('Con 6+, contacto que ofrece una de las dos (al azar)')).toHaveValue('p')
+    await user.type(check.getByLabelText('Resultado D6'), '5')
+    expect(check.getByText('Dos ofertas: elige uno de los trabajos')).toBeInTheDocument()
+    await user.click(check.getByRole('button', { name: 'Confirmar' }))
+    const jobs = () => st().campaigns[id]!.jobs
+    expect(jobs().map((j) => [j.patronId, j.patronType])).toEqual([
+      ['p', 'Corporation'],
+      [undefined, 'Por determinar'],
+    ])
+    expect(st().campaigns[id]!.patrons).toHaveLength(1)
+
+    // Generar la oferta nueva: cada tabla escribe en ella.
+    await user.click(screen.getByRole('button', { name: /Generar cada oferta de Patrón/ }))
+    const gen = () => panel('Oferta que se genera')
+    await user.selectOptions(gen().getByLabelText('Oferta'), jobs()[1]!.id)
+    const table = async (button: string, name: string, total: string, change?: string) => {
+      await user.click(gen().getByRole('button', { name: button }))
+      const t = panel(name)
+      await user.type(t.getByLabelText('Resultado D10'), total)
+      if (change) expect(t.getByRole('list', { name: 'Cambios en la hoja' })).toHaveTextContent(change)
+      await user.click(t.getByRole('button', { name: 'Confirmar' }))
+    }
+    await table('Tirar en Patron Table ↓', 'Patron Table', '6', 'Oferta: Wealthy Individual')
+    await table('Tirar en Danger Pay Table ↓', 'Danger Pay Table', '10', 'Danger Pay 3, paga con 2 dados')
+    await table('Tirar en Time Frame Table ↓', 'Time Frame Table', '7', 'plazo hasta el turno 2')
+    // Benefits con Wealthy Individual: 5+ → subtabla.
+    expect(gen().getByText('5+ (Wealthy Individual)')).toBeInTheDocument()
+    await user.type(gen().getByLabelText('D10 de Benefits'), '5')
+    await user.click(gen().getByRole('button', { name: 'Confirmar Benefits' }))
+    const benefits = panel('Benefits Subtable')
+    await user.type(benefits.getByLabelText('Resultado D10'), '8')
+    await user.click(benefits.getByRole('button', { name: 'Confirmar' }))
+    for (const [cat, n] of [
+      ['Hazards', '3'],
+      ['Conditions', '2'],
+    ] as const) {
+      await user.type(gen().getByLabelText(`D10 de ${cat}`), n)
+      await user.click(gen().getByRole('button', { name: `Confirmar ${cat}` }))
+    }
+    expect(st().log.at(-1)!.text).toBe('Wealthy Individual: sin Conditions (D10 2, necesita 8+)')
+    expect(jobs()[1]).toMatchObject({
+      patronType: 'Wealthy Individual',
+      dangerPay: 3,
+      payRollTwice: true,
+      deadlineTurn: 2,
+      benefits: 'Persistent',
+      status: 'offered',
+    })
+    expect(gen().getByText(/Oferta generada/)).toBeInTheDocument()
+
+    // Aceptar la nueva: la del contacto se rechaza, pero el contacto sigue.
+    await user.click(screen.getByRole('button', { name: /Aceptar o rechazar el trabajo/ }))
+    await user.click(panel('Ofertas de trabajo').getAllByRole('button', { name: 'Aceptar' })[1]!)
+    expect(jobs().map((j) => j.status)).toEqual(['rejected', 'accepted'])
+    expect(st().campaigns[id]!.patrons.map((x) => x.id)).toEqual(['p'])
+
+    // Post-batalla: trabajo de Patrón, ganado.
+    await user.click(screen.getByRole('tab', { name: /Post-batalla/ }))
+    await user.click(screen.getByRole('switch', { name: '¿Es un trabajo de Patrón?' }))
+    const result = panel('Resultado de la batalla')
+    await user.click(result.getByRole('checkbox', { name: '¿Ganaste la batalla?' }))
+    await user.click(screen.getByRole('button', { name: /2\. Patrones/ }))
+    await user.click(panel('Estado del Patrón').getByRole('button', { name: 'Cumplido' }))
+    expect(jobs()[1]).toMatchObject({ status: 'done', attempted: true, resolvedTurn: 1 })
+
+    // Cobro: Danger Pay 3 y «roll twice» (2D6, el más alto).
+    await user.click(screen.getByRole('button', { name: /4\. Cobrar/ }))
+    const pay = panel('Get Paid')
+    expect(pay.getByLabelText('Danger Pay del Patrón')).toHaveTextContent('3')
+    const before = st().campaigns[id]!.credits
+    await user.type(pay.getByLabelText('Dado 1 de 2'), '2')
+    await user.type(pay.getByLabelText('Dado 2 de 2'), '4')
+    expect(pay.getByText('Benefit: Persistent — se cobra (aplícalo a mano).')).toBeInTheDocument()
+    await user.click(pay.getByRole('button', { name: 'Confirmar' }))
+    expect(st().campaigns[id]!.credits).toBe(before + 4 + 3)
+
+    // Estado del Patrón: pasa a contactos, Persistent por su Benefit.
+    await user.click(screen.getByRole('button', { name: /2\. Patrones/ }))
+    await user.click(
+      panel('Estado del Patrón').getByRole('button', { name: 'Añadir a contactos en este mundo' }),
+    )
+    expect(st().log.map((e) => e.text)).toContain('Wealthy Individual pasa a contactos')
+    expect(st().progress[progressKey(id, 1)]!.checked['post.patrons']).toEqual([true])
+    expect(st().campaigns[id]!.patrons).toEqual([
+      expect.objectContaining({ id: 'p' }),
+      expect.objectContaining({ type: 'Wealthy Individual', persistent: true, benefit: 'Persistent' }),
+    ])
+  }, 20_000)
 
   it('un check con efecto en la hoja se deshace desde el aviso', async () => {
     st().applySheet({ campaignId: id, ops: [{ op: 'setCounter', counter: 'rumors', value: 2 }] })

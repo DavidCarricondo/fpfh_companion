@@ -8,7 +8,7 @@ const campaign: Campaign = {
   name: 'Nova Rest',
   createdAt: '2026-11-01T10:00:00.000Z',
   updatedAt: '2026-11-01T10:00:00.000Z',
-  schemaVersion: 2,
+  schemaVersion: 3,
   turn: 7,
   settings: { crewSize: 6, difficulty: 'normal', storyTrack: false, battleEvents: false, automation: false },
   ...emptySheet(),

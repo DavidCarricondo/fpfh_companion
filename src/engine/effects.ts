@@ -12,15 +12,16 @@ import { diceRange, isDiceFormula, parseDiceNotation, type DiceObject } from './
 import {
   emptyStats,
   isBot,
-  localPatrons,
   rosterOf,
   UNDETERMINED,
   type CampaignSheet,
   type Character,
   type CharacterType,
   type ItemKind,
+  type JobPart,
   type StatId,
 } from './campaign'
+import { jobPartOp } from './jobs'
 import { parseStat } from './reference'
 import type { SheetOp } from './sheet'
 import type { Effect, TableDef, TableRow } from './types'
@@ -53,10 +54,10 @@ export type EffectDef =
   | { type: 'rivalType' }
   | { type: 'addPatron' }
   /**
-   * Tipo del Patrón = nombre de la fila: completa el primer Patrón local «Por determinar» o, si
-   * no hay ninguno, crea uno. Lo añade el paso «Generar cada oferta de Patrón» (`stepEffects`).
+   * La fila se escribe en la oferta de trabajo elegida (`choices.job`): tipo de Patrón, Danger Pay,
+   * plazo, Benefits, Hazards o Conditions. Lo añade el paso «Generar cada oferta de Patrón».
    */
-  | { type: 'patronType' }
+  | { type: 'job'; part: JobPart }
   /** Objeto con el nombre de la fila (o `name`). */
   | { type: 'addItem'; kind: ItemKind; name?: string }
   /** Perfil base de la especie de la fila: crea un tripulante o cambia uno existente. */
@@ -85,7 +86,7 @@ export const EFFECT_TYPES: readonly EffectType[] = [
   'addRival',
   'rivalType',
   'addPatron',
-  'patronType',
+  'job',
   'addItem',
   'profile',
   'origin',
@@ -117,14 +118,26 @@ const ENEMY_SUBTABLES: ReadonlySet<string> = new Set([
   'roving-threats',
 ])
 
+/** Tablas de «Generar cada oferta de Patrón» y la parte de la oferta que rellena cada una (pp.83-84). */
+export const JOB_TABLES: Readonly<Record<string, JobPart>> = {
+  patron: 'patron',
+  'danger-pay': 'dangerPay',
+  'time-frame': 'timeFrame',
+  'patron-benefits': 'benefits',
+  'patron-hazards': 'hazards',
+  'patron-conditions': 'conditions',
+}
+
+export const JOB_STEP = 'world.jobs.roll'
+
 /**
  * Efectos que añade el paso desde el que se tira (no la fila): en «Rivales iniciales», la
- * subtabla de enemigo da el tipo del Rival; en «Generar cada oferta de Patrón», la tabla Patron
- * da el tipo del Patrón. Fuera de esos pasos las mismas filas no tocan la hoja.
+ * subtabla de enemigo da el tipo del Rival; en «Generar cada oferta de Patrón», cada tabla de
+ * Patrón escribe en la oferta elegida. Fuera de esos pasos las mismas filas no tocan la hoja.
  */
 export function stepEffects(stepId: string | undefined, tableId: string): EffectDef[] {
   if (stepId === 'creation.start.rivals' && ENEMY_SUBTABLES.has(tableId)) return [{ type: 'rivalType' }]
-  if (stepId === 'world.jobs.roll' && tableId === 'patron') return [{ type: 'patronType' }]
+  if (stepId === JOB_STEP && tableId in JOB_TABLES) return [{ type: 'job', part: JOB_TABLES[tableId]! }]
   return []
 }
 
@@ -162,6 +175,8 @@ export interface EffectChoices {
   to?: string
   /** Resultado de la parte tirada de cada cantidad, por índice de efecto. */
   dice?: Record<number, number>
+  /** Oferta de trabajo a la que van los efectos `job`. */
+  job?: string
 }
 
 export const asEffects = (effects: readonly Effect[] | undefined): EffectDef[] =>
@@ -184,7 +199,7 @@ const LABELS: Record<EffectType, string> = {
   addRival: 'Rival',
   rivalType: 'tipo de Rival',
   addPatron: 'Patrón',
-  patronType: 'tipo de Patrón',
+  job: 'oferta de trabajo',
   addItem: 'objeto',
   profile: 'perfil',
   origin: 'origen',
@@ -334,6 +349,9 @@ export function planEffects(
     if (v === undefined || !Number.isInteger(v) || v < d.min || v > d.max)
       missing.push(`Tira ${d.rolled} (${d.label})`)
   }
+  const jobEffect = effects.some((e) => e.type === 'job')
+  const job = jobEffect ? sheet.jobs.find((j) => j.id === choices.job) : undefined
+  if (jobEffect && !job) missing.push('Elige la oferta de trabajo (panel del paso)')
   if (needs.item && target && !target.equipment.some((i) => i.id === choices.item))
     missing.push(
       target.equipment.length ? `Elige el objeto de ${target.name}` : `${target.name} no lleva objetos`,
@@ -436,14 +454,10 @@ export function planEffects(
           })
         return
       }
-      case 'patronType': {
-        const pending = localPatrons(sheet).find((p) => p.type === UNDETERMINED)
-        if (pending) ops.push({ op: 'updatePatron', id: pending.id, patch: { type: row.result } })
-        else
-          ops.push({
-            op: 'addPatron',
-            patron: { id: newId(), type: row.result, worldId: sheet.currentWorldId ?? '', persistent: false },
-          })
+      case 'job': {
+        const { ops: jobOps, error } = jobPartOp(job!, e.part, row.result, sheet.turn, sheet)
+        if (jobOps) ops.push(...jobOps)
+        if (error) notes.push(`${error}: anótalo a mano en la oferta.`)
         return
       }
       case 'addPatron':

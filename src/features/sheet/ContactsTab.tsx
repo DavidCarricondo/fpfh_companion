@@ -3,8 +3,17 @@
  */
 import { useState } from 'react'
 import { getTable } from '../../content'
-import type { CampaignSheet, Job, Licence, Patron, World } from '../../engine/campaign'
-import { jobDeadline } from '../../engine/automation'
+import {
+  isOpenJob,
+  jobName,
+  UNDETERMINED,
+  type CampaignSheet,
+  type JobOffer,
+  type Licence,
+  type Patron,
+  type World,
+} from '../../engine/campaign'
+import { jobDeadline, JOB_STATUS_LABELS } from '../../engine/jobs'
 import { LICENCE_LABELS, type SheetOp } from '../../engine/sheet'
 import { ulid } from '../../lib/ulid'
 import { Card, ChipsField, NumberField, Row, TextField, Toggle } from './fields'
@@ -169,23 +178,14 @@ export function ContactsTab({ sheet, apply }: TabProps) {
           </button>
         </form>
       </Card>
+
+      <OffersCard sheet={sheet} apply={apply} />
     </div>
   )
 }
 
 function PatronItem({ sheet, patron: p, apply }: TabProps & { patron: Patron }) {
   const update = (patch: Partial<Omit<Patron, 'id'>>) => apply([{ op: 'updatePatron', id: p.id, patch }])
-  const setJob = (patch: Partial<Job>) =>
-    update({
-      job: {
-        dangerPay: 0,
-        timeTurns: 1,
-        deadlineTurn: sheet.turn,
-        ...p.job,
-        ...patch,
-      },
-    })
-  const late = p.job && jobDeadline(p.job, sheet.turn).late
   return (
     <li className="space-y-2 rounded-lg bg-slate-900 p-3">
       <div className="flex flex-wrap items-center gap-2">
@@ -227,48 +227,153 @@ function PatronItem({ sheet, patron: p, apply }: TabProps & { patron: Patron }) 
         <span className="text-slate-400">Persistent</span>
         <Toggle label="Persistent" checked={p.persistent} onChange={(persistent) => update({ persistent })} />
       </div>
-      {p.job ? (
-        <div className="space-y-2 border-t border-slate-800 pt-2 text-sm">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-slate-400">Danger Pay</span>
-            <NumberField
-              label="Danger Pay"
-              compact
-              value={p.job.dangerPay}
-              onCommit={(dangerPay) => setJob({ dangerPay })}
-            />
-            <span className="text-slate-400">Hasta el turno</span>
+      <TextField
+        label="Benefit del Patrón"
+        placeholder="Benefit (se repite en sus trabajos)"
+        value={p.benefit ?? ''}
+        onCommit={(benefit) => update({ benefit: benefit || undefined })}
+        className="w-full text-sm"
+      />
+    </li>
+  )
+}
+
+const JOB_STATUSES = Object.keys(JOB_STATUS_LABELS) as JobOffer['status'][]
+
+/** Ofertas de trabajo (docs/PATRON-JOBS.md §5.6): las abiertas, editables; las cerradas, como historial. */
+function OffersCard({ sheet, apply }: TabProps) {
+  const [showClosed, setShowClosed] = useState(false)
+  const open = sheet.jobs.filter(isOpenJob)
+  const closed = sheet.jobs.filter((j) => !isOpenJob(j))
+  return (
+    <Card title={`Ofertas (${open.length})`}>
+      {open.length === 0 && <p className="text-sm text-slate-500">Sin ofertas abiertas.</p>}
+      <ul className="space-y-3">
+        {open.map((j) => (
+          <OfferItem key={j.id} sheet={sheet} job={j} apply={apply} />
+        ))}
+      </ul>
+      {closed.length > 0 && (
+        <div>
+          <button type="button" className="btn-ghost -ml-3 text-sm" onClick={() => setShowClosed((v) => !v)}>
+            {showClosed ? '▾' : '▸'} Historial ({closed.length})
+          </button>
+          {showClosed && (
+            <ul className="space-y-1 text-sm text-slate-400" aria-label="Historial de ofertas">
+              {closed.map((j) => (
+                <li key={j.id}>
+                  Turno {j.offeredTurn} · {jobName(j)} · {JOB_STATUS_LABELS[j.status]}
+                  {j.dangerPay ? ` · Danger Pay ${j.dangerPay}` : ''}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+      <p className="text-xs text-slate-400">
+        Una oferta no hace al Patrón contacto: pasa a Patrones solo al cumplir su trabajo (p.119).
+      </p>
+    </Card>
+  )
+}
+
+function OfferItem({ sheet, job: j, apply }: TabProps & { job: JobOffer }) {
+  const update = (patch: Partial<Omit<JobOffer, 'id'>>) => apply([{ op: 'updateJob', id: j.id, patch }])
+  const deadline = jobDeadline(j, sheet.turn)
+  const types = PATRON_TYPES.includes(j.patronType) ? PATRON_TYPES : [j.patronType, ...PATRON_TYPES]
+  return (
+    <li className="space-y-2 rounded-lg bg-slate-900 p-3 text-sm">
+      <div className="flex flex-wrap items-center gap-2">
+        {j.patronId ? (
+          <span className="font-medium">{jobName(j)} (contacto)</span>
+        ) : (
+          <select
+            aria-label="Tipo del Patrón de la oferta"
+            value={j.patronType}
+            onChange={(e) => update({ patronType: e.target.value })}
+            className={`field ${j.patronType === UNDETERMINED ? 'text-amber-300' : ''}`}
+          >
+            {types.map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
+            ))}
+          </select>
+        )}
+        <select
+          aria-label={`Estado de la oferta de ${jobName(j)}`}
+          value={j.status}
+          onChange={(e) => update({ status: e.target.value as JobOffer['status'] })}
+          className="field"
+        >
+          {JOB_STATUSES.map((st) => (
+            <option key={st} value={st}>
+              {JOB_STATUS_LABELS[st]}
+            </option>
+          ))}
+        </select>
+        <button
+          type="button"
+          aria-label={`Quitar oferta ${jobName(j)}`}
+          className="btn-ghost ml-auto text-sm"
+          onClick={() => apply([{ op: 'removeJob', id: j.id }])}
+        >
+          ✕
+        </button>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-slate-400">Danger Pay</span>
+        <NumberField
+          label="Danger Pay"
+          compact
+          min={0}
+          value={j.dangerPay}
+          onCommit={(dangerPay) => update({ dangerPay })}
+        />
+        <span className="text-slate-400">2 dados</span>
+        <Toggle
+          label="Paga con 2 dados"
+          checked={!!j.payRollTwice}
+          onChange={(v) => update({ payRollTwice: v || undefined })}
+        />
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-slate-400">Plazo</span>
+        <Toggle
+          label="Sin plazo"
+          checked={j.deadlineTurn === undefined}
+          on="Sin plazo"
+          off="Con plazo"
+          onChange={(none) =>
+            update({
+              deadlineTurn: none ? undefined : sheet.turn,
+              rolled: j.rolled?.includes('timeFrame') ? j.rolled : [...(j.rolled ?? []), 'timeFrame'],
+            })
+          }
+        />
+        {j.deadlineTurn !== undefined && (
+          <>
+            <span className="text-slate-400">hasta el turno</span>
             <NumberField
               label="Turno límite"
               compact
-              value={p.job.deadlineTurn}
-              onCommit={(deadlineTurn) => setJob({ deadlineTurn })}
+              value={j.deadlineTurn}
+              onCommit={(deadlineTurn) => update({ deadlineTurn })}
             />
-            {late && <span className="text-amber-300">Plazo vencido</span>}
-            <button
-              type="button"
-              className="btn-ghost ml-auto text-sm"
-              onClick={() => update({ job: undefined })}
-            >
-              Quitar trabajo
-            </button>
-          </div>
-          {(['benefits', 'hazards', 'conditions'] as const).map((k) => (
-            <TextField
-              key={k}
-              label={k}
-              placeholder={{ benefits: 'Benefits', hazards: 'Hazards', conditions: 'Conditions' }[k]}
-              value={p.job?.[k] ?? ''}
-              onCommit={(v) => setJob({ [k]: v || undefined })}
-              className="w-full"
-            />
-          ))}
-        </div>
-      ) : (
-        <button type="button" className="btn-ghost -ml-3 text-sm" onClick={() => setJob({})}>
-          + Trabajo ofrecido
-        </button>
-      )}
+          </>
+        )}
+        <span className={deadline.late ? 'text-amber-300' : 'text-slate-400'}>{deadline.label}</span>
+      </div>
+      {(['benefits', 'hazards', 'conditions'] as const).map((k) => (
+        <TextField
+          key={k}
+          label={`${{ benefits: 'Benefits', hazards: 'Hazards', conditions: 'Conditions' }[k]} de la oferta`}
+          placeholder={{ benefits: 'Benefits', hazards: 'Hazards', conditions: 'Conditions' }[k]}
+          value={j[k] ?? ''}
+          onCommit={(v) => update({ [k]: v || undefined })}
+          className="w-full"
+        />
+      ))}
     </li>
   )
 }

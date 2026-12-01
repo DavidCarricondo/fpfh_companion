@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { getTable } from './index'
 import { courseOps, courseOptions, upgradeOps, upgradeOptions } from '../engine/advancement'
-import { jobDeadline, stateFlags, victoryProgress, warnings, worldStartPlan } from '../engine/automation'
+import { stateFlags, victoryProgress, warnings, worldStartPlan } from '../engine/automation'
+import { jobDeadline } from '../engine/jobs'
+import type { JobOffer } from '../engine/campaign'
 import type { CampaignSheet } from '../engine/campaign'
 import {
   battleXp,
@@ -10,6 +12,7 @@ import {
   formatCheckLine,
   getCheck,
   KNOWN_CHECKS,
+  resolveOptions,
   runCheck,
   upkeepCost,
   type CheckContext,
@@ -43,6 +46,16 @@ function run(
 ) {
   return runCheck(check(id), ctx(s, options, extra), natural === undefined ? undefined : roll(natural))
 }
+
+const offer = (id: string, over: Partial<JobOffer> = {}): JobOffer => ({
+  id,
+  patronType: 'Corporation',
+  worldId: '',
+  offeredTurn: 3,
+  dangerPay: 2,
+  status: 'offered',
+  ...over,
+})
 
 const crew = (n: number, over = {}) => Array.from({ length: n }, (_, i) => character(`c${i}`, `C${i}`, over))
 
@@ -87,25 +100,75 @@ describe('checks (§9.1)', () => {
     expect(r.outcome!.ops).toEqual([{ op: 'adjustCounter', counter: 'credits', amount: -2 }])
   })
 
-  it('find-patron: ejemplo de p.86 (1 buscador + 2 Patrones, un 2 → 5: un Patrón)', () => {
+  it('find-patron: ejemplo de p.86 (1 buscador + 2 Patrones, un 2 → 5: una oferta, sin contactos nuevos)', () => {
     const s = sheet({
+      currentWorldId: 'w',
       patrons: [
-        { id: 'p1', type: 'Corporation', worldId: '', persistent: false },
-        { id: 'p2', type: 'Local Government', worldId: '', persistent: false },
+        { id: 'p1', type: 'Corporation', worldId: 'w', persistent: false, benefit: 'Connections' },
+        { id: 'p2', type: 'Local Government', worldId: 'w', persistent: false },
       ],
     })
     const r = run('find-patron', s, 2, {}, { tasks: { a: 'find-patron' } })
     expect(r.total).toBe(5)
-    expect(r.outcome).toMatchObject({ success: true, label: 'Un Patrón ofrece trabajo' })
-    const newPatron = {
-      op: 'addPatron',
-      patron: expect.objectContaining({ type: UNDETERMINED, worldId: '' }),
+    expect(r.outcome).toMatchObject({ success: true, label: 'Una oferta de trabajo' })
+    const fresh = {
+      op: 'addJob',
+      job: expect.objectContaining({
+        patronType: UNDETERMINED,
+        worldId: 'w',
+        offeredTurn: 3,
+        status: 'offered',
+        dangerPay: 0,
+      }),
     }
-    expect(r.outcome!.ops).toEqual([newPatron])
-    const two = run('find-patron', s, 3, { spend: 1 }).outcome!
-    expect(two.label).toMatch(/Dos Patrones/)
-    expect(two.ops).toEqual([{ op: 'adjustCounter', counter: 'credits', amount: -1 }, newPatron, newPatron])
+    expect(r.outcome!.ops).toEqual([fresh])
+    expect((r.outcome!.ops![0] as { job: object }).job).not.toHaveProperty('patronId')
+    // Una oferta no hace al Patrón contacto (pp.77, 119).
+    expect(runOps(s, r.outcome!.ops!).next.patrons).toHaveLength(2)
     expect(run('find-patron', s, 1).outcome!.ops).toEqual([])
+  })
+
+  it('find-patron 6+: con contactos, una oferta es de un contacto (el elegido) y otra nueva', () => {
+    const s = sheet({
+      currentWorldId: 'w',
+      patrons: [
+        { id: 'p1', type: 'Corporation', worldId: 'w', persistent: false, benefit: 'Connections' },
+        { id: 'p2', type: 'Local Government', worldId: 'w', persistent: false },
+        { id: 'p3', type: 'Secretive Group', worldId: 'lejos', persistent: false },
+      ],
+    })
+    const def = check('find-patron')
+    const contact = def.options!.find((o) => o.id === 'contact')!
+    expect(contact.kind === 'choice' && contact.random).toBe(true)
+    expect(contact.kind === 'choice' && contact.choices(ctx(s)).map((c) => c.id)).toEqual(['p1', 'p2'])
+
+    const two = run('find-patron', s, 3, { spend: 1, contact: 'p1' }).outcome!
+    expect(two.label).toMatch(/Dos ofertas/)
+    expect(two.ops).toEqual([
+      { op: 'adjustCounter', counter: 'credits', amount: -1 },
+      {
+        op: 'addJob',
+        job: expect.objectContaining({
+          patronId: 'p1',
+          patronType: 'Corporation',
+          benefits: 'Connections',
+          rolled: ['patron', 'benefits'],
+        }),
+      },
+      { op: 'addJob', job: expect.objectContaining({ patronType: UNDETERMINED }) },
+    ])
+    expect(runOps(s, two.ops!).lines).toEqual([
+      'Créditos: 10 → 9',
+      'Oferta de un contacto: Corporation',
+      'Oferta nueva',
+    ])
+
+    // Sin contactos locales: las dos son de Patrones nuevos.
+    const none = run('find-patron', sheet({ currentWorldId: 'w' }), 6).outcome!
+    expect(none.ops!.map((o) => (o as { job: { patronId?: string } }).job.patronId)).toEqual([
+      undefined,
+      undefined,
+    ])
   })
 
   it('rivals-attack: ejemplo de p.86 (2 Rivales, Señuelo +1, un 4 → 5: no os encuentran)', () => {
@@ -181,6 +244,51 @@ describe('checks (§9.1)', () => {
     const after = runOps(s, r.outcome!.ops!).next
     expect(after).toMatchObject({ rumors: 0, quest: { active: true, questRumors: 0 } })
     expect(run('rumors-to-quest', s, 4).outcome!.success).toBe(false)
+  })
+
+  it('get-paid: Danger Pay del trabajo de esta batalla, «roll twice» y final de Quest', () => {
+    const s = sheet({
+      jobs: [
+        offer('old', { status: 'done', resolvedTurn: 1, dangerPay: 1 }),
+        offer('j', { status: 'accepted', dangerPay: 3, payRollTwice: true }),
+      ],
+    })
+    const flags = { 'patron-job': true, 'battle-won': true }
+    const def = check('get-paid')
+    const opts = resolveOptions(def, ctx(s, {}, { flags })).options
+    expect(opts).toMatchObject({ 'danger-pay': 3, 'roll-twice': true })
+    expect(def.dice!(ctx(s, opts, { flags }))).toEqual({ dice: 2, sides: 6, keep: 'highest' })
+    // Con final de Quest: siguen siendo 2 dados (no 3) y el +1 de la Quest.
+    const finale = { ...opts, finale: true }
+    expect(def.dice!(ctx(s, finale, { flags }))).toEqual({ dice: 2, sides: 6, keep: 'highest' })
+    expect(run('get-paid', s, 5, finale, { flags }).total).toBe(5 + 1 + 3)
+    // Sin flag de Patrón, nada del trabajo.
+    expect(resolveOptions(def, ctx(s, {})).options).toMatchObject({ 'danger-pay': 0, 'roll-twice': false })
+  })
+
+  it('get-paid: Demanding sin Danger Pay al fallar; Benefits solo con éxito', () => {
+    const job = offer('j', {
+      status: 'failed',
+      attempted: true,
+      resolvedTurn: 3,
+      conditions: 'Demanding',
+      benefits: 'Connections',
+    })
+    const flags = { 'patron-job': true }
+    const failed = run('get-paid', sheet({ jobs: [job] }), 4, {}, { flags })
+    expect(failed.total).toBe(4)
+    expect(failed.outcome!.notes).toEqual([
+      'Corporation es Demanding: sin Danger Pay al fallar.',
+      'Benefit: Connections — no se cobra (solo con éxito).',
+    ])
+    // Sin Demanding, al fallar se cobra porque se intentó.
+    const plain = run('get-paid', sheet({ jobs: [{ ...job, conditions: undefined }] }), 4, {}, { flags })
+    expect(plain.total).toBe(6)
+    expect(plain.outcome!.notes![0]).toMatch(/se intentó/)
+    // Cumplido: Danger Pay y Benefit.
+    const done = run('get-paid', sheet({ jobs: [{ ...job, status: 'done' }] }), 4, {}, { flags })
+    expect(done.total).toBe(6)
+    expect(done.outcome!.notes).toEqual(['Benefit: Connections — se cobra (aplícalo a mano).'])
   })
 
   it('get-paid: objetivo cumplido convierte 1-2 en 3 (no contra un Rival); Easy +1; Danger Pay', () => {
@@ -386,18 +494,26 @@ describe('automatismos', () => {
     })
   })
 
-  it('plazo de un trabajo', () => {
+  it('plazo de una oferta', () => {
     expect(jobDeadline({ deadlineTurn: 3 }, 4)).toEqual({
       late: true,
       label: 'Caducado (era hasta el turno 3)',
     })
     expect(jobDeadline({ deadlineTurn: 4 }, 4)).toEqual({ late: false, label: 'Vence este turno' })
     expect(jobDeadline({ deadlineTurn: 6 }, 4).label).toBe('Hasta el turno 6 (este y 2 más)')
+    expect(jobDeadline({ rolled: ['timeFrame'] }, 4).label).toBe('Sin plazo')
+    expect(jobDeadline({}, 4).label).toBe('Plazo sin tirar')
   })
 
   it('un Find a Patron con éxito abre las ofertas de trabajo aunque aún no haya trabajo', () => {
     expect(stateFlags(sheet())['job-offer']).toBe(false)
     expect(stateFlags(sheet(), { patronFound: true })['job-offer']).toBe(true)
+    expect(stateFlags(sheet({ jobs: [offer('j')] }))['job-offer']).toBe(true)
+    // Una oferta de otro turno ya decidida no abre los pasos; una caducada, tampoco.
+    expect(
+      stateFlags(sheet({ jobs: [offer('j', { status: 'rejected', offeredTurn: 1 })] }))['job-offer'],
+    ).toBe(false)
+    expect(stateFlags(sheet({ jobs: [offer('j', { status: 'expired' })] }))['job-offer']).toBe(false)
   })
 
   it('inicio del Mundo: mantenimiento, deuda y Sick Bay en una confirmación (F2.13)', () => {
@@ -418,20 +534,17 @@ describe('automatismos', () => {
   it('avisos preventivos (F2.17)', () => {
     const s = sheet({
       ship: { ...sheet().ship!, hullDamage: 3, debt: 72 },
-      patrons: [
-        {
-          id: 'p',
-          type: 'Corporation',
-          worldId: '',
-          persistent: false,
-          job: { dangerPay: 1, timeTurns: 1, deadlineTurn: 2 },
-        },
+      jobs: [
+        { ...offer('j1', { status: 'accepted', deadlineTurn: 3 }) },
+        { ...offer('j2', { status: 'offered', deadlineTurn: 3, patronType: 'Local Government' }) },
       ],
     })
     const w = warnings(s, { traveling: true })
     expect(w[0]).toMatch(/casco dañado/)
     expect(w[1]).toMatch(/Deuda de 72/)
-    expect(w[2]).toMatch(/venció en el turno 2/)
+    // Solo los trabajos aceptados que vencen este turno.
+    expect(w[2]).toBe('El trabajo de Corporation vence este turno: si no lo juegas, cuenta como fracaso.')
+    expect(w.filter((x) => x.includes('vence'))).toHaveLength(1)
     expect(w).toContain('Twitch no lleva ningún arma utilizable.')
     expect(w).not.toContain('Simon no lleva ningún arma utilizable.')
   })

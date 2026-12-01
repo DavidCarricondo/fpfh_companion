@@ -12,6 +12,7 @@ import {
   type CampaignSheet,
   type Character,
   type Item,
+  type JobOffer,
   type Patron,
   type Quest,
   type Rival,
@@ -21,6 +22,7 @@ import {
   type Stats,
   type VictoryCounter,
   type World,
+  UNDETERMINED,
 } from './campaign'
 import { produceWithStatePatch, type StatePatch } from './patches'
 
@@ -57,6 +59,9 @@ export type SheetOp =
   | { op: 'addPatron'; patron: Patron }
   | { op: 'updatePatron'; id: string; patch: Partial<Omit<Patron, 'id'>> }
   | { op: 'removePatron'; id: string }
+  | { op: 'addJob'; job: JobOffer }
+  | { op: 'updateJob'; id: string; patch: Partial<Omit<JobOffer, 'id'>> }
+  | { op: 'removeJob'; id: string }
   | { op: 'setQuest'; quest: Quest | null }
   | { op: 'setInvaded'; worldId: string; warBonus: number | null }
   | { op: 'setStar'; star: StarOfTheStory; used: boolean }
@@ -291,6 +296,19 @@ function applyOne(s: D, o: SheetOp): void {
       s.patrons.splice(i, 1)
       return
     }
+    case 'addJob':
+      if (s.jobs.some((j) => j.id === o.job.id)) throw new SheetError('Oferta repetida')
+      s.jobs.push(o.job)
+      return
+    case 'updateJob':
+      assign(findEntity(s.jobs, o.id, 'la oferta'), o.patch)
+      return
+    case 'removeJob': {
+      const i = s.jobs.findIndex((j) => j.id === o.id)
+      if (i < 0) throw new SheetError(`No existe la oferta ${o.id}`)
+      s.jobs.splice(i, 1)
+      return
+    }
     case 'setQuest':
       if (o.quest) s.quest = { ...o.quest }
       else delete s.quest
@@ -484,6 +502,8 @@ export function describeOp(before: CampaignSheet, after: CampaignSheet, o: Sheet
       return `Nuevo Patrón: ${o.patron.name || o.patron.type}`
     case 'updatePatron': {
       const p = after.patrons.find((x) => x.id === o.id)!
+      if (o.patch.benefit !== undefined && Object.keys(o.patch).length <= 2)
+        return `Patrón ${p.name || p.type}: Benefit ${p.benefit}${p.persistent && o.patch.persistent ? ' (Persistent)' : ''}`
       if (o.patch.type !== undefined && Object.keys(o.patch).length === 1) {
         const prev = before.patrons.find((x) => x.id === o.id)!
         return `Patrón ${p.name ? `${p.name}: ` : ''}${prev.type} → ${p.type}`
@@ -494,6 +514,19 @@ export function describeOp(before: CampaignSheet, after: CampaignSheet, o: Sheet
       const p = before.patrons.find((x) => x.id === o.id)!
       return `Patrón eliminado: ${p.name || p.type}`
     }
+    case 'addJob':
+      return o.job.patronId
+        ? `Oferta de un contacto: ${jobLabel(o.job)}`
+        : o.job.patronType === UNDETERMINED
+          ? 'Oferta nueva'
+          : `Oferta nueva: ${jobLabel(o.job)}`
+    case 'updateJob':
+      return describeJob(
+        before.jobs.find((j) => j.id === o.id)!,
+        after.jobs.find((j) => j.id === o.id)!,
+      )
+    case 'removeJob':
+      return `Oferta quitada: ${jobLabel(before.jobs.find((j) => j.id === o.id)!)}`
     case 'setQuest':
       if (!o.quest) return 'Quest terminada'
       if (!before.quest?.active && o.quest.active) return 'Empieza una Quest'
@@ -513,6 +546,43 @@ export function describeOp(before: CampaignSheet, after: CampaignSheet, o: Sheet
     case 'updateSettings':
       return 'Ajustes de la campaña actualizados'
   }
+}
+
+const jobLabel = (j: Pick<JobOffer, 'patronName' | 'patronType'>) => j.patronName || j.patronType
+
+const STATUS_LINES: Record<JobOffer['status'], string> = {
+  offered: 'Oferta reabierta',
+  accepted: 'Trabajo aceptado',
+  rejected: 'Oferta rechazada',
+  done: 'Trabajo cumplido',
+  failed: 'Trabajo fallido',
+  expired: 'Oferta caducada',
+}
+
+/** «Oferta: Corporation», «Corporation: Danger Pay 3, paga con 2 dados», «Trabajo aceptado: Corporation»… */
+function describeJob(b: JobOffer, a: JobOffer): string {
+  const name = jobLabel(a)
+  if (b.status !== a.status) return `${STATUS_LINES[a.status]}: ${name}`
+  if (b.patronType !== a.patronType && b.patronType === UNDETERMINED) return `Oferta: ${a.patronType}`
+  const parts: string[] = []
+  if (b.patronType !== a.patronType) parts.push(`tipo ${b.patronType} → ${a.patronType}`)
+  if ((b.patronName ?? '') !== (a.patronName ?? '')) parts.push(`nombre ${a.patronName || '—'}`)
+  if (b.dangerPay !== a.dangerPay || !!b.payRollTwice !== !!a.payRollTwice)
+    parts.push(`Danger Pay ${a.dangerPay}${a.payRollTwice ? ', paga con 2 dados' : ''}`)
+  const newlyTimed = !b.rolled?.includes('timeFrame') && !!a.rolled?.includes('timeFrame')
+  if (b.deadlineTurn !== a.deadlineTurn || newlyTimed)
+    parts.push(a.deadlineTurn === undefined ? 'sin plazo' : `plazo hasta el turno ${a.deadlineTurn}`)
+  for (const [k, label] of [
+    ['benefits', 'Benefits'],
+    ['hazards', 'Hazards'],
+    ['conditions', 'Conditions'],
+  ] as const) {
+    if ((b[k] ?? '') !== (a[k] ?? '')) parts.push(`${label} → ${a[k] || '—'}`)
+    else if (!a[k] && !b.rolled?.includes(k) && a.rolled?.includes(k)) parts.push(`sin ${label}`)
+  }
+  if (b.worldId !== a.worldId) parts.push('cambia de mundo')
+  if (b.patronId !== a.patronId && a.patronId) parts.push('pasa a contactos')
+  return `${name}: ${parts.join(', ') || 'oferta editada'}`
 }
 
 export const LICENCE_LABELS: Record<World['licence'], string> = {
