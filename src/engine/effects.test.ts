@@ -223,21 +223,77 @@ describe('efectos de tabla', () => {
     expect(created.next.rivals[1]).toMatchObject({ enemyType: 'Gangers', tracked: false })
   })
 
-  it('Generar cada oferta: la tabla Patron completa el Patrón local «Por determinar» o crea uno', () => {
-    expect(stepEffects('world.jobs.roll', 'patron')).toEqual([{ type: 'patronType' }])
-    expect(stepEffects('world.jobs.roll', 'danger-pay')).toEqual([])
+  it('Generar cada oferta: cada tabla de Patrón escribe en la oferta elegida', () => {
+    expect(stepEffects('world.jobs.roll', 'patron')).toEqual([{ type: 'job', part: 'patron' }])
+    expect(stepEffects('world.jobs.roll', 'danger-pay')).toEqual([{ type: 'job', part: 'dangerPay' }])
+    expect(stepEffects('world.jobs.roll', 'patron-conditions')).toEqual([{ type: 'job', part: 'conditions' }])
+    expect(stepEffects('world.jobs.roll', 'loot')).toEqual([])
     expect(stepEffects(undefined, 'patron')).toEqual([])
 
-    const corp = row('Corporation', [{ type: 'patronType' }])
-    const worlds = [{ id: 'w1', name: 'Nova', traits: [], licence: 'none' as const, invaded: false }]
-    const elsewhere = { id: 'p0', type: UNDETERMINED, worldId: 'w0', persistent: false }
-    const pending = { id: 'p1', type: UNDETERMINED, worldId: 'w1', persistent: false }
-    const s = sheet({ worlds, currentWorldId: 'w1', patrons: [elsewhere, pending] })
-    const filled = apply(corp, {}, s)
-    expect(filled.next.patrons.map((p) => p.type)).toEqual([UNDETERMINED, 'Corporation'])
-    expect(filled.lines).toEqual([`Patrón ${UNDETERMINED} → Corporation`])
+    const offer = {
+      id: 'j',
+      patronType: UNDETERMINED,
+      worldId: 'w1',
+      offeredTurn: 3,
+      dangerPay: 0,
+      status: 'offered' as const,
+    }
+    const s = sheet({ jobs: [offer] })
+    const eff = (part: 'patron' | 'dangerPay' | 'timeFrame' | 'conditions') => [
+      { type: 'job' as const, part },
+    ]
+    // Sin oferta elegida no se puede aplicar.
+    expect(plan(row('Corporation', eff('patron')), {}, s).missing).toEqual([
+      'Elige la oferta de trabajo (panel del paso)',
+    ])
 
-    const created = apply(corp, {}, sheet({ worlds, currentWorldId: 'w1', patrons: [elsewhere] }))
-    expect(created.next.patrons[1]).toMatchObject({ type: 'Corporation', worldId: 'w1', persistent: false })
+    const typed = apply(row('Corporation', eff('patron')), { job: 'j' }, s)
+    expect(typed.next.jobs[0]).toMatchObject({ patronType: 'Corporation', rolled: ['patron'] })
+    expect(typed.next.patrons).toEqual([]) // no crea contactos
+    expect(typed.lines).toEqual(['Oferta: Corporation'])
+
+    const corp = typed.next
+    const pay = apply(row('+3 credits and roll twice', eff('dangerPay')), { job: 'j' }, corp)
+    expect(pay.next.jobs[0]).toMatchObject({ dangerPay: 3, payRollTwice: true })
+    expect(pay.lines).toEqual(['Corporation: Danger Pay 3, paga con 2 dados'])
+    const two = apply(row('+2 credits', eff('dangerPay')), { job: 'j' }, corp)
+    expect(two.next.jobs[0]).toMatchObject({ dangerPay: 2 })
+    expect(two.next.jobs[0]).not.toHaveProperty('payRollTwice')
+    expect(apply(row('+1 credit', eff('dangerPay')), { job: 'j' }, corp).next.jobs[0]!.dangerPay).toBe(1)
+
+    // Time Frame: T = turno actual (3).
+    const frames: [string, number | undefined, string][] = [
+      ['This campaign turn.', 3, 'Corporation: plazo hasta el turno 3'],
+      ['This or the next campaign turn.', 4, 'Corporation: plazo hasta el turno 4'],
+      ['This or the following 2 campaign turns.', 5, 'Corporation: plazo hasta el turno 5'],
+      ['Any time.', undefined, 'Corporation: sin plazo'],
+    ]
+    for (const [result, deadline, line] of frames) {
+      const r = apply(row(result, eff('timeFrame')), { job: 'j' }, corp)
+      expect(r.next.jobs[0]!.deadlineTurn).toBe(deadline)
+      expect(r.next.jobs[0]!.rolled).toContain('timeFrame')
+      expect(r.lines).toEqual([line])
+    }
+
+    const cond = apply(row('Vengeful', eff('conditions')), { job: 'j' }, corp)
+    expect(cond.next.jobs[0]).toMatchObject({ conditions: 'Vengeful' })
+    expect(cond.lines).toEqual(['Corporation: Conditions → Vengeful'])
+
+    // Contacto aún «Por determinar» (p. ej. de la creación): la tabla Patron fija el tipo en la
+    // oferta y en el contacto, y luego se pueden tirar Benefits, Hazards y Conditions.
+    const pendingContact = sheet({
+      patrons: [{ id: 'p', type: UNDETERMINED, worldId: '', persistent: false }],
+      jobs: [{ ...offer, patronId: 'p', rolled: ['patron'] }],
+    })
+    const both = apply(row('Corporation', eff('patron')), { job: 'j' }, pendingContact)
+    expect(both.next.jobs[0]!.patronType).toBe('Corporation')
+    expect(both.next.patrons[0]!.type).toBe('Corporation')
+    expect(both.lines).toEqual(['Oferta: Corporation', `Patrón ${UNDETERMINED} → Corporation`])
+
+    // La oferta de un contacto ya tiene tipo: la tabla Patron no la cambia.
+    const fromContact = sheet({ jobs: [{ ...offer, patronId: 'p', patronType: 'Corporation' }] })
+    const kept = plan(row('Secretive Group', eff('patron')), { job: 'j' }, fromContact)
+    expect(kept.ops).toEqual([])
+    expect(kept.notes[0]).toMatch(/contacto/)
   })
 })

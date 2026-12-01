@@ -202,15 +202,18 @@ describe('más checks', () => {
       finale: false,
       invasion: false,
       'danger-pay': 0,
+      'roll-twice': false,
     })
     const patron = sheet({
-      patrons: [
+      jobs: [
         {
-          id: 'p',
-          type: 'Corp',
+          id: 'j',
+          patronType: 'Corp',
           worldId: '',
-          persistent: false,
-          job: { dangerPay: 2, timeTurns: 1, deadlineTurn: 9 },
+          offeredTurn: 3,
+          deadlineTurn: 9,
+          dangerPay: 2,
+          status: 'accepted',
         },
       ],
     })

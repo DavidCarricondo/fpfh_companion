@@ -8,7 +8,8 @@ import { immer } from 'zustand/middleware/immer'
 import { formatRollLine, type RollResolution } from '../engine/lookup'
 import { contentVersion } from '../content'
 import { carryOverFlags, nextFreeSlot, slotCount } from '../engine/steps'
-import { emptySheet } from '../engine/campaign'
+import { acceptedJob, emptySheet } from '../engine/campaign'
+import { closeJobOps, turnStartJobOps } from '../engine/jobs'
 import { patchesOverlap, produceWithStatePatch, revertPatch, syncDraft } from '../engine/patches'
 import {
   applyBattleAction,
@@ -192,7 +193,7 @@ export const useAppStore = create<AppStore>()(
             name: name.trim(),
             createdAt: now,
             updatedAt: now,
-            schemaVersion: 2,
+            schemaVersion: 3,
             turn: 1,
             settings,
             ...emptySheet(),
@@ -526,17 +527,23 @@ export const useAppStore = create<AppStore>()(
         if (!c) return undefined
         const from = c.turn
         const to = from + 1
+        // Ofertas con el plazo vencido: caducan (y un Patrón Vengeful se hace Rival, p.83).
+        const expiry = turnStartJobOps(c, to, env.newId)
+        const applied = expiry.ops.length ? runOps(c, expiry.ops) : undefined
+        const changed = applied && applied.patch.forward.length > 0 ? applied : undefined
         const e = entry({
           campaignId,
           turn: to,
           kind: 'state-change',
-          text: `Empieza el turno ${to}`,
+          text: `Empieza el turno ${to}${changed ? ` — ${changed.lines.join(' · ')}` : ''}`,
           revert: { type: 'turn', from },
+          ...(changed ? { patch: changed.patch } : {}),
         })
         set((s) => {
           const prev = s.progress[progressKey(campaignId, from)]
           const next = ensureProgress(s, campaignId, to)
           next.flags = { ...carryOverFlags(prev?.flags ?? {}), ...next.flags }
+          if (changed) s.campaigns[campaignId] = { ...changed.next, updatedAt: env.now() }
           s.campaigns[campaignId]!.turn = to
           s.log.push(e)
           touch(s, campaignId)
@@ -661,6 +668,14 @@ export const useAppStore = create<AppStore>()(
           d[battleId]!.stage = 'done'
           d[battleId]!.result = result
         })
+        // Batalla de un trabajo de Patrón aceptado: se intentó y queda cumplido o fallido.
+        const campaign = state.campaigns[battle.campaignId]
+        const job = battle.kind === 'patron' && campaign ? acceptedJob(campaign) : undefined
+        const closed =
+          job && campaign
+            ? runOps(campaign, closeJobOps(campaign, job.id, !!flags['battle-won'], battle.turn))
+            : undefined
+        const changed = closed && closed.patch.forward.length > 0 ? closed : undefined
         const e = entry({
           campaignId: battle.campaignId,
           turn: battle.turn,
@@ -672,9 +687,12 @@ export const useAppStore = create<AppStore>()(
           battlePatch: patch,
           summary: true,
           revert: { type: 'flags', before },
+          ...(changed ? { patch: changed.patch } : {}),
         })
+        if (changed) e.text += ` — ${changed.lines.join(' · ')}`
         set((s) => {
           s.battles[battleId] = next
+          if (changed) s.campaigns[battle.campaignId] = { ...changed.next, updatedAt: env.now() }
           const p = ensureProgress(s, battle.campaignId, battle.turn)
           Object.assign(p.flags, flags)
           s.log.push(e)

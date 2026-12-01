@@ -57,10 +57,22 @@ interface Props {
   context?: TableContext
   /** Columna preseleccionada para tablas multicolumna (F1.13). */
   suggestColumn?: (table: TableDef) => string | undefined
+  /** Modificador propuesto (se puede quitar con −), p. ej. +1 de Corporation al Danger Pay. */
+  suggestModifier?: (table: TableDef) => { value: number; label: string } | undefined
+  /** Elecciones iniciales de los efectos (p. ej. la oferta de trabajo que se genera). */
+  effectDefaults?: EffectChoices
   rng?: Rng
 }
 
-export function TablePanel({ tableId, context, suggestColumn, onConfirmed, rng = cryptoRng }: Props) {
+export function TablePanel({
+  tableId,
+  context,
+  suggestColumn,
+  suggestModifier,
+  effectDefaults,
+  onConfirmed,
+  rng = cryptoRng,
+}: Props) {
   const [current, setCurrent] = useState<Pending>({ tableId })
   const [queue, setQueue] = useState<Pending[]>([])
   const [seq, setSeq] = useState(0)
@@ -99,6 +111,8 @@ export function TablePanel({ tableId, context, suggestColumn, onConfirmed, rng =
         pending={current}
         context={context}
         suggestColumn={suggestColumn}
+        {...(suggestModifier ? { suggestModifier } : {})}
+        {...(effectDefaults ? { effectDefaults } : {})}
         rng={rng}
         {...(onConfirmed ? { onConfirmed } : {})}
         onFollow={(res, index, parentId) => {
@@ -120,6 +134,8 @@ interface RollViewProps {
   pending: Pending
   context?: TableContext
   suggestColumn?: (table: TableDef) => string | undefined
+  suggestModifier?: (table: TableDef) => { value: number; label: string } | undefined
+  effectDefaults?: EffectChoices
   rng: Rng
   onConfirmed?(roll: ConfirmedRoll): void
   onFollow(res: RollResolution, index: number, parentId?: string): void
@@ -134,7 +150,17 @@ function previewIds(): () => string {
 /** Fila de Baseline Human: perfil de las especies "As Baseline Human". */
 const baselineRow = () => getTable('crew-type')?.rows.find((r) => r.result === 'Baseline Human')
 
-function RollView({ table, pending, context, suggestColumn, rng, onConfirmed, onFollow }: RollViewProps) {
+function RollView({
+  table,
+  pending,
+  context,
+  suggestColumn,
+  suggestModifier,
+  effectDefaults,
+  rng,
+  onConfirmed,
+  onFollow,
+}: RollViewProps) {
   const confirmRoll = useAppStore((s) => s.confirmRoll)
   const campaign = useAppStore((s) => (context ? s.campaigns[context.campaignId] : undefined))
   const undoEntry = useAppStore((s) => s.undoEntry)
@@ -146,8 +172,9 @@ function RollView({ table, pending, context, suggestColumn, rng, onConfirmed, on
   )
   const [draft, setDraft] = useState<DiceDraft | null>(() => (table.dice ? emptyDraft(table.dice) : null))
   const [source, setSource] = useState<'manual' | 'auto'>('manual')
-  const [modValue, setModValue] = useState(0)
-  const [modLabel, setModLabel] = useState('')
+  const [suggested] = useState(() => suggestModifier?.(table))
+  const [modValue, setModValue] = useState(suggested?.value ?? 0)
+  const [modLabel, setModLabel] = useState(suggested?.label ?? '')
   const [note, setNote] = useState('')
   const [confirmedId, setConfirmedId] = useState<string>()
   // Si la entrada se deshace (desde el aviso o el diario), la tarjeta vuelve a poder confirmarse.
@@ -189,7 +216,7 @@ function RollView({ table, pending, context, suggestColumn, rng, onConfirmed, on
       ? eff.choices
       : (() => {
           const target = campaign ? defaultTarget(effects, campaign) : undefined
-          return target ? { target } : {}
+          return { ...effectDefaults, ...(target ? { target } : {}) }
         })()
   const effEnabled = eff.key === effKey ? eff.enabled : true
   const buildPlan = (newId: () => string) =>

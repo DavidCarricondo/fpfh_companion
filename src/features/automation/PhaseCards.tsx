@@ -6,8 +6,18 @@
  */
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { jobDeadline, worldStartPlan } from '../../engine/automation'
-import { currentWorld, localPatrons, localRivals, rosterOf, UNDETERMINED } from '../../engine/campaign'
+import { worldStartPlan } from '../../engine/automation'
+import {
+  currentWorld,
+  isOpenJob,
+  jobName,
+  localPatrons,
+  localRivals,
+  rosterOf,
+  UNDETERMINED,
+} from '../../engine/campaign'
+import { JOB_STATUS_LABELS, travelJobOps } from '../../engine/jobs'
+import { JobSummary } from './JobPanels'
 import { LICENCE_LABELS } from '../../engine/sheet'
 import { MAX_PER_TASK, TASKS, type TaskId } from '../../engine/checks'
 import type { SheetOp } from '../../engine/sheet'
@@ -60,11 +70,17 @@ function useMarkSteps(campaign: Campaign, turn: number, steps: readonly StepDef[
   }
 }
 
-/** Mundo actual: rasgos, licencia, invasión, Rivales y Patrones locales y el plazo de cada trabajo. */
+/** Mundo actual: rasgos, licencia, invasión, Rivales y contactos locales, y las ofertas de trabajo. */
 function CurrentWorldCard({ campaign, turn }: Props) {
   const world = currentWorld(campaign)
   const rivals = localRivals(campaign)
   const patrons = localPatrons(campaign)
+  // Ofertas del mundo: las abiertas y las que se decidieron este turno.
+  const offers = campaign.jobs.filter(
+    (j) =>
+      (!campaign.currentWorldId || !j.worldId || j.worldId === campaign.currentWorldId) &&
+      (isOpenJob(j) || j.offeredTurn === turn || j.resolvedTurn === turn),
+  )
   const edit = (tab: string, text: string) => (
     <Link to={`/c/${campaign.id}/sheet?tab=${tab}`} className="text-sm text-sky-400 underline">
       {text}
@@ -116,42 +132,49 @@ function CurrentWorldCard({ campaign, turn }: Props) {
           {patrons.length === 0 ? (
             <p className="text-sm text-slate-500">Ninguno.</p>
           ) : (
-            <ul aria-label="Patrones locales" className="space-y-2 text-sm">
-              {patrons.map((p) => {
-                const deadline = p.job ? jobDeadline(p.job, turn) : undefined
-                return (
-                  <li key={p.id}>
-                    <div>
-                      {p.name ? `${p.name} · ` : ''}
-                      <span className={p.type === UNDETERMINED ? 'text-amber-300' : ''}>{p.type}</span>
-                      {p.persistent && <span className="text-slate-400"> · Persistent</span>}
-                    </div>
-                    {p.job ? (
-                      <div className="pl-3 text-slate-300">
-                        <div>
-                          Trabajo · Danger Pay {p.job.dangerPay} ·{' '}
-                          <span className={deadline!.late ? 'text-amber-300' : ''}>{deadline!.label}</span>
-                        </div>
-                        {p.job.benefits && <div>Benefits: {p.job.benefits}</div>}
-                        {p.job.hazards && <div>Hazards: {p.job.hazards}</div>}
-                        {p.job.conditions && <div>Conditions: {p.job.conditions}</div>}
-                      </div>
-                    ) : (
-                      <div className="pl-3 text-slate-500">Sin trabajo anotado</div>
-                    )}
-                  </li>
-                )
-              })}
+            <ul aria-label="Patrones locales" className="space-y-1 text-sm">
+              {patrons.map((p) => (
+                <li key={p.id}>
+                  {p.name ? `${p.name} · ` : ''}
+                  <span className={p.type === UNDETERMINED ? 'text-amber-300' : ''}>{p.type}</span>
+                  {p.persistent && <span className="text-slate-400"> · Persistent</span>}
+                  {p.benefit && <span className="text-slate-400"> · Benefit: {p.benefit}</span>}
+                </li>
+              ))}
             </ul>
           )}
         </div>
       </div>
-      {edit('contacts', 'Editar Rivales, Patrones y trabajos')}
+      <div className="space-y-1">
+        <h4 className="text-sm font-medium text-slate-300">Ofertas de este turno ({offers.length})</h4>
+        {offers.length === 0 ? (
+          <p className="text-sm text-slate-500">Ninguna.</p>
+        ) : (
+          <ul aria-label="Ofertas de este turno" className="space-y-2 text-sm">
+            {offers.map((j) => (
+              <li key={j.id}>
+                <div>
+                  <span className={j.patronType === UNDETERMINED ? 'text-amber-300' : ''}>{jobName(j)}</span>
+                  <span className="text-slate-400"> · {j.patronId ? 'contacto' : 'Patrón nuevo'}</span>
+                  <span className="text-slate-400"> · {JOB_STATUS_LABELS[j.status]}</span>
+                </div>
+                <div className="pl-3">
+                  <JobSummary job={j} turn={turn} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      {edit('contacts', 'Editar Rivales, Patrones y ofertas')}
     </section>
   )
 }
 
-/** Llegada a un mundo nuevo: lo anota como actual y se lleva a los Patrones Persistent (p.72). */
+/**
+ * Llegada a un mundo nuevo: lo anota como actual y se lleva a los Patrones Persistent y sus
+ * ofertas abiertas; las demás ofertas caducan (p.72).
+ */
 function ArrivalCard({ campaign, turn }: Props) {
   const apply = useApplySheet(campaign.id)
   const [name, setName] = useState('')
@@ -183,6 +206,7 @@ function ArrivalCard({ campaign, turn }: Props) {
               ...campaign.patrons
                 .filter((p) => p.persistent)
                 .map((p): SheetOp => ({ op: 'updatePatron', id: p.id, patch: { worldId: id } })),
+              ...travelJobOps(campaign, id),
             ]
             apply(ops, { phase: 'travel', stepId: 'travel.arrival.world' })
             setName('')
@@ -201,8 +225,9 @@ function ArrivalCard({ campaign, turn }: Props) {
         </form>
       )}
       <p className="text-xs text-slate-400">
-        Los Patrones Persistent os acompañan; los demás y los Rivales se quedan en{' '}
-        {current?.name ?? 'el mundo anterior'} hasta que tiréis si os siguen (paso Rivales).
+        Los Patrones Persistent (y sus ofertas) os acompañan; los demás contactos y los Rivales se quedan en{' '}
+        {current?.name ?? 'el mundo anterior'} hasta que tiréis si os siguen (paso Rivales). Las demás ofertas
+        caducan, incluidas las «Any time.».
       </p>
     </section>
   )

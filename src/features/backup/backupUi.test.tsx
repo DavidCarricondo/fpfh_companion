@@ -86,7 +86,7 @@ describe('copias de seguridad', () => {
     await user.click(screen.getByRole('button', { name: 'Exportar JSON' }))
     expect(files[0]!.name).toMatch(/^fpc-backup-nova-rest-\d{4}-\d{2}-\d{2}\.json$/)
     const json = JSON.parse(await files[0]!.blob.text())
-    expect(json).toMatchObject({ app: 'fpc', schemaVersion: 3, campaign: { id, turn: 5 } })
+    expect(json).toMatchObject({ app: 'fpc', schemaVersion: 4, campaign: { id, turn: 5 } })
     expect(st().campaigns[id]!.lastBackup?.turn).toBe(5)
     expect(screen.queryByRole('button', { name: /Sin copia/ })).not.toBeInTheDocument()
   })

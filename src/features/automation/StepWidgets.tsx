@@ -16,6 +16,7 @@ import { useUiStore } from '../../store/ui'
 import { useApplySheet } from '../sheet/useApplySheet'
 import { summarize } from '../../engine/battleSummary'
 import { useTurnBattle } from '../battle/hooks'
+import { JobAcceptPanel, JobRollPanel, PatronStatusPanel } from './JobPanels'
 
 interface Props {
   campaign: Campaign
@@ -34,6 +35,12 @@ export function StepWidget(props: Props) {
       return <PurchasePanel {...props} />
     case 'post.training':
       return <TrainingPanel {...props} />
+    case 'world.jobs.roll':
+      return <JobRollPanel {...props} />
+    case 'world.jobs.accept':
+      return <JobAcceptPanel {...props} />
+    case 'post.patrons':
+      return <PatronStatusPanel {...props} />
     default:
       return null
   }

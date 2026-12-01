@@ -1,6 +1,6 @@
 # Trabajos de Patrón: de la oferta al cobro (propuesta "C")
 
-Dic 1, 2026 · Estado: **propuesta**, con las preguntas de reglas ya resueltas por el usuario. Pendiente de aprobar. Cuando se apruebe, se resume en `docs/SPEC.md` (lista de cambios y §5.4) en el mismo PR que la implemente.
+Dic 1, 2026 · Estado: **implementada** (resumen en `docs/SPEC.md`, lista de cambios y §5.4). Añadidos de la implementación: `JobOffer.rolled` (partes ya generadas, para distinguir «Any time.» de «sin tirar») y `resolvedTurn` (turno en que se cerró).
 
 ## 1. Problema
 

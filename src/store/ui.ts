@@ -54,6 +54,8 @@ export interface UiState extends UiPrefs {
   toast: Toast | null
   /** Paso activo por vista: clave `${campaignId}:${turn}:${tab}`. */
   activeStep: Record<string, string>
+  /** Oferta de trabajo que se está generando, por campaña (paso «Generar cada oferta»). */
+  activeJob: Record<string, string>
   /** Resultado de navigator.storage.persist() (§11.2). */
   storage: StorageStatus
   showToast(t: Omit<Toast, 'id'>): void
@@ -63,6 +65,7 @@ export interface UiState extends UiPrefs {
   setInapplicable(v: UiState['inapplicable']): void
   setActiveStep(viewKey: string, stepId: string): void
   setLastTable(stepId: string, tableId: string): void
+  setActiveJob(campaignId: string, jobId: string): void
   setPref<K extends 'theme' | 'fontSize' | 'wakeLock'>(key: K, value: UiPrefs[K]): void
   resetPrefs(): void
 }
@@ -73,16 +76,18 @@ export const useUiStore = create<UiState>()((set) => ({
   ...DEFAULT_PREFS,
   toast: null,
   activeStep: {},
+  activeJob: {},
   storage: 'unknown',
   hydratePrefs: (prefs) => set(sanitizePrefs(prefs)),
   setPref: (key, value) => set({ [key]: value }),
-  resetPrefs: () => set({ ...DEFAULT_PREFS, activeStep: {} }),
+  resetPrefs: () => set({ ...DEFAULT_PREFS, activeStep: {}, activeJob: {} }),
   setStorage: (storage) => set({ storage }),
   showToast: (t) => set({ toast: { ...t, id: ++toastSeq } }),
   dismissToast: (id) => set((s) => (id === undefined || s.toast?.id === id ? { toast: null } : s)),
   setInapplicable: (inapplicable) => set({ inapplicable }),
   setActiveStep: (viewKey, stepId) => set((s) => ({ activeStep: { ...s.activeStep, [viewKey]: stepId } })),
   setLastTable: (stepId, tableId) => set((s) => ({ lastTable: { ...s.lastTable, [stepId]: tableId } })),
+  setActiveJob: (campaignId, jobId) => set((s) => ({ activeJob: { ...s.activeJob, [campaignId]: jobId } })),
 }))
 
 export const TOAST_MS = 8000

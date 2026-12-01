@@ -28,6 +28,9 @@ import { STATE_FLAGS } from '../../engine/automation'
 import { CheckPanel } from '../checks/CheckPanel'
 import { PhaseCards } from '../automation/PhaseCards'
 import { StepWidget } from '../automation/StepWidgets'
+import { useActiveJob } from '../automation/useActiveJob'
+import { JOB_STEP } from '../../engine/effects'
+import { jobRollModifier } from '../../engine/jobs'
 import { StepItem } from './StepItem'
 import { useTurnFlags } from './useTurnFlags'
 
@@ -63,6 +66,9 @@ export function ChecklistView({ campaign, turn, phases, extraFlags = [] }: Props
   const sheetFlags = usedFlags.filter((f) => fromSheet.includes(f))
   const { done, total } = phaseProgress(steps, flags, progress.checked, ctx)
   const active = steps.find((s) => s.id === activeId)
+  // «Generar cada oferta»: las tablas escriben en la oferta elegida y proponen su modificador.
+  const activeJob = useActiveJob(campaign)
+  const jobStep = active?.id === JOB_STEP && campaign.settings.automation
   const activeTable = active ? (lastTable[active.id] ?? active.tables?.[0]) : undefined
 
   const activate = (step: StepDef) => {
@@ -117,9 +123,15 @@ export function ChecklistView({ campaign, turn, phases, extraFlags = [] }: Props
       )}
       {activeTable ? (
         <TablePanel
-          key={`${active.id}:${activeTable}`}
+          key={`${active.id}:${activeTable}${jobStep ? `:${activeJob?.id ?? ''}` : ''}`}
           tableId={activeTable}
           context={{ campaignId: campaign.id, turn, phase: active.phase, step: active }}
+          {...(jobStep && activeJob
+            ? {
+                effectDefaults: { job: activeJob.id },
+                suggestModifier: (t) => jobRollModifier(activeJob, t.id),
+              }
+            : {})}
           suggestColumn={(t) =>
             suggestColumn(
               (t.columns ?? []).map((c) => c.id),

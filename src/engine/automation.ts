@@ -2,7 +2,7 @@
  * Automatismos del turno (spec §9.1 F2.12–F2.18): flags deducidos de la hoja, inicio del Mundo
  * con un solo Confirmar, avisos preventivos y progreso de la condición de victoria. Puro.
  */
-import { allItems, currentWorld, rosterOf, type CampaignSheet, type Job } from './campaign'
+import { allItems, currentWorld, jobName, localJobs, rosterOf, type CampaignSheet } from './campaign'
 import { debtIncrease, localRivals, upkeepCost } from './checks'
 import type { SheetOp } from './sheet'
 
@@ -27,8 +27,11 @@ export function stateFlags(sheet: CampaignSheet, facts: TurnFacts = {}): Record<
     'damaged-items': allItems(sheet).some(({ item }) => item.damaged),
     invaded: !!currentWorld(sheet)?.invaded,
     'tracking-invasions': sheet.invadedWorlds.length > 0,
-    // Un Patrón encontrado este turno ofrece trabajo aunque aún no se haya generado (p.77).
-    'job-offer': !!facts.patronFound || sheet.patrons.some((p) => p.job && p.job.deadlineTurn >= sheet.turn),
+    // Ofertas abiertas en este mundo, o decididas este turno (los pasos de ofertas siguen a la vista).
+    'job-offer':
+      !!facts.patronFound ||
+      localJobs(sheet).some((j) => j.status === 'offered') ||
+      sheet.jobs.some((j) => j.offeredTurn === sheet.turn && j.status !== 'expired'),
     'starting-rivals': sheet.rivals.length > 0,
     'starting-patrons': sheet.patrons.length > 0,
   }
@@ -45,6 +48,7 @@ export const STATE_FLAGS: readonly string[] = Object.keys(
     worlds: [],
     rivals: [],
     patrons: [],
+    jobs: [],
     rumors: 0,
     invadedWorlds: [],
     starsOfTheStory: { timeToGo: false, lookedWorse: false, mate: false, luckyShot: false, rainyDay: false },
@@ -117,9 +121,9 @@ export function warnings(sheet: CampaignSheet, opts: { traveling?: boolean } = {
     out.push('Viajar con el casco dañado es peligroso: la nave sufre 3D6 de daño (Emergency Take-off, p.60).')
   const debt = sheet.ship?.debt ?? 0
   if (debt >= 70) out.push(`Deuda de ${debt}: con 75 o más, cada turno puede embargarse la nave (p.76).`)
-  for (const p of sheet.patrons)
-    if (p.job && p.job.deadlineTurn < sheet.turn)
-      out.push(`El trabajo de ${p.name || p.type} venció en el turno ${p.job.deadlineTurn}.`)
+  for (const j of sheet.jobs)
+    if (j.status === 'accepted' && j.deadlineTurn === sheet.turn)
+      out.push(`El trabajo de ${jobName(j)} vence este turno: si no lo juegas, cuenta como fracaso.`)
   for (const c of rosterOf(sheet))
     if (c.status === 'active' && !c.equipment.some((i) => i.kind === 'weapon' && !i.damaged))
       out.push(`${c.name} no lleva ningún arma utilizable.`)
@@ -204,13 +208,4 @@ export function victoryProgress(
   if (!condition) return undefined
   const value = Math.min(condition.target, condition.measure(sheet))
   return { condition, value, done: value >= condition.target }
-}
-
-/** Estado del plazo de un trabajo en el turno dado (para la tarjeta del mundo y los avisos). */
-export function jobDeadline(job: Pick<Job, 'deadlineTurn'>, turn: number): { late: boolean; label: string } {
-  const d = job.deadlineTurn
-  if (d < turn) return { late: true, label: `Caducado (era hasta el turno ${d})` }
-  if (d === turn) return { late: false, label: 'Vence este turno' }
-  const more = d - turn
-  return { late: false, label: `Hasta el turno ${d} (este y ${more} más)` }
 }
