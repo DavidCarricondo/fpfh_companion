@@ -20,8 +20,8 @@ const TABS = [
   { id: 'progress', label: 'Progreso' },
 ] as const
 
-export function SheetView({ campaign }: { campaign: Campaign }) {
-  const [tab, setTab] = useState<string>('crew')
+export function SheetView({ campaign, initialTab }: { campaign: Campaign; initialTab?: string }) {
+  const [tab, setTab] = useState<string>(() => (TABS.some((t) => t.id === initialTab) ? initialTab! : 'crew'))
   const applyRaw = useApplySheet(campaign.id)
   const apply = (ops: Parameters<typeof applyRaw>[0]) => {
     applyRaw(ops)

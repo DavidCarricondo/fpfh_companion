@@ -179,6 +179,21 @@ export function rosterOf(sheet: Pick<CampaignSheet, 'crew'>): Character[] {
 export const isBot = (c: Pick<Character, 'type' | 'species'>): boolean =>
   c.type === 'bot' || /\bbot\b/i.test(c.species)
 
+/** Tipo provisional de los Rivales y Patrones que se crean sin tirar aún su tipo. */
+export const UNDETERMINED = 'Por determinar'
+
+/** Rivales del mundo actual (o sin mundo asignado). */
+export function localRivals(sheet: Pick<CampaignSheet, 'rivals' | 'currentWorldId'>): Rival[] {
+  return sheet.rivals.filter((r) => !r.worldId || !sheet.currentWorldId || r.worldId === sheet.currentWorldId)
+}
+
+/** Patrones del mundo actual (o sin mundo asignado) y los Persistent, que os acompañan. */
+export function localPatrons(sheet: Pick<CampaignSheet, 'patrons' | 'currentWorldId'>): Patron[] {
+  return sheet.patrons.filter(
+    (p) => !p.worldId || !sheet.currentWorldId || p.worldId === sheet.currentWorldId || p.persistent,
+  )
+}
+
 export function currentWorld(sheet: Pick<CampaignSheet, 'worlds' | 'currentWorldId'>): World | undefined {
   return sheet.worlds.find((w) => w.id === sheet.currentWorldId)
 }

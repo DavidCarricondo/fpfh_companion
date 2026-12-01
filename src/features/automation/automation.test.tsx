@@ -95,9 +95,73 @@ describe('automatismos del turno (v2)', () => {
       check: { id: 'find-patron', natural: 3, total: 5, success: true },
     })
     expect(entry.text).toBe(
-      'Find a Patron [3 + 1 buscadores + 1 Patrones conocidos = 5 (≥ 5)]: ✓ Un Patrón ofrece trabajo',
+      'Find a Patron [3 + 1 buscadores + 1 Patrones conocidos = 5 (≥ 5)]: ✓ Un Patrón ofrece trabajo — Nuevo Patrón: Por determinar',
     )
     expect(st().progress[progressKey(id, 1)]!.checked['world.tasks.find-patron']).toEqual([true])
+    expect(
+      within(screen.getByLabelText('Deducido de la hoja')).getByText(
+        '¿Tienes ofertas de trabajo de Patrón? Sí',
+      ),
+    ).toBeInTheDocument()
+    // B: el Patrón encontrado queda en la hoja, por determinar, y aparece en la tarjeta del mundo.
+    expect(st().campaigns[id]!.patrons.map((x) => x.type)).toEqual(['Corporation', 'Por determinar'])
+    const world = screen.getByRole('region', { name: 'Mundo actual' })
+    expect(within(world).getByText('Patrones locales (2)')).toBeInTheDocument()
+    expect(within(world).getByText('Por determinar')).toBeInTheDocument()
+  })
+
+  it('tarjeta del mundo actual: rasgos, Rivales y Patrones locales con el plazo del trabajo', async () => {
+    st().applySheet({
+      campaignId: id,
+      ops: [
+        {
+          op: 'addWorld',
+          world: { id: 'w', name: 'Nova Rest', traits: ['Busy markets'], licence: 'none', invaded: false },
+          makeCurrent: true,
+        },
+        { op: 'addWorld', world: { id: 'x', name: 'Lejos', traits: [], licence: 'none', invaded: false } },
+        {
+          op: 'addRival',
+          rival: { id: 'r', name: 'Vex', enemyType: 'Gangers', worldId: 'w', tracked: true },
+        },
+        { op: 'addRival', rival: { id: 'r2', name: '', enemyType: 'Punks', worldId: 'x', tracked: false } },
+        {
+          op: 'updatePatron',
+          id: 'p',
+          patch: {
+            worldId: 'w',
+            job: { dangerPay: 2, timeTurns: 1, deadlineTurn: 0, hazards: 'Very dangerous' },
+          },
+        },
+        {
+          op: 'addPatron',
+          patron: {
+            id: 'q',
+            type: 'Wealthy Individual',
+            worldId: 'w',
+            persistent: false,
+            job: { dangerPay: 1, timeTurns: 2, deadlineTurn: 2 },
+          },
+        },
+      ],
+    })
+    await openWorld()
+    const world = screen.getByRole('region', { name: 'Mundo actual' })
+    expect(within(world).getByText('Mundo actual: Nova Rest')).toBeInTheDocument()
+    expect(within(world).getByText('Busy markets')).toBeInTheDocument()
+    const rivals = within(world).getByRole('list', { name: 'Rivales locales' })
+    expect(
+      within(rivals)
+        .getAllByRole('listitem')
+        .map((li) => li.textContent),
+    ).toEqual(['Vex · Gangers · rastreado'])
+    expect(within(world).getByText('Caducado (era hasta el turno 0)')).toBeInTheDocument()
+    expect(within(world).getByText('Hazards: Very dangerous')).toBeInTheDocument()
+    expect(within(world).getByText('Hasta el turno 2 (este y 1 más)')).toBeInTheDocument()
+    expect(within(world).getByRole('link', { name: 'Editar Rivales, Patrones y trabajos' })).toHaveAttribute(
+      'href',
+      `/c/${id}/sheet?tab=contacts`,
+    )
   })
 
   it('un check con efecto en la hoja se deshace desde el aviso', async () => {

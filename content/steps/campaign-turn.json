@@ -309,7 +309,7 @@
       "phase": "world",
       "section": "2.3 Determinar ofertas de trabajo (Job Offers)",
       "title": "Generar cada oferta de Patrón",
-      "body": "Por cada oferta: D10 en Patrón, Danger Pay, Plazo (Time Frame), Beneficios, Riesgos (Hazards) y Condiciones.",
+      "body": "Por cada oferta: D10 en Patrón, Danger Pay, Plazo (Time Frame), Beneficios, Riesgos (Hazards) y Condiciones. Al confirmar la tabla Patron, el tipo pasa al primer Patrón local «Por determinar» (o crea uno). El trabajo se anota en Hoja → Contactos.",
       "page": [83, 84],
       "tables": [
         "patron",

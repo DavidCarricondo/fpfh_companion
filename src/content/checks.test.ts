@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { getTable } from './index'
 import { courseOps, courseOptions, upgradeOps, upgradeOptions } from '../engine/advancement'
-import { stateFlags, victoryProgress, warnings, worldStartPlan } from '../engine/automation'
+import { jobDeadline, stateFlags, victoryProgress, warnings, worldStartPlan } from '../engine/automation'
 import type { CampaignSheet } from '../engine/campaign'
 import {
   battleXp,
@@ -17,6 +17,7 @@ import {
   type TaskId,
 } from '../engine/checks'
 import { character, item, sheet } from '../engine/fixtures'
+import { UNDETERMINED } from '../engine/effects'
 import { runOps } from '../engine/sheet'
 
 let seq = 0
@@ -96,10 +97,15 @@ describe('checks (§9.1)', () => {
     const r = run('find-patron', s, 2, {}, { tasks: { a: 'find-patron' } })
     expect(r.total).toBe(5)
     expect(r.outcome).toMatchObject({ success: true, label: 'Un Patrón ofrece trabajo' })
-    expect(run('find-patron', s, 3, { spend: 1 }).outcome!.label).toMatch(/Dos Patrones/)
-    expect(run('find-patron', s, 3, { spend: 1 }).outcome!.ops).toEqual([
-      { op: 'adjustCounter', counter: 'credits', amount: -1 },
-    ])
+    const newPatron = {
+      op: 'addPatron',
+      patron: expect.objectContaining({ type: UNDETERMINED, worldId: '' }),
+    }
+    expect(r.outcome!.ops).toEqual([newPatron])
+    const two = run('find-patron', s, 3, { spend: 1 }).outcome!
+    expect(two.label).toMatch(/Dos Patrones/)
+    expect(two.ops).toEqual([{ op: 'adjustCounter', counter: 'credits', amount: -1 }, newPatron, newPatron])
+    expect(run('find-patron', s, 1).outcome!.ops).toEqual([])
   })
 
   it('rivals-attack: ejemplo de p.86 (2 Rivales, Señuelo +1, un 4 → 5: no os encuentran)', () => {
@@ -378,6 +384,15 @@ describe('automatismos', () => {
       'damaged-items': true,
       'quest-active': false,
     })
+  })
+
+  it('plazo de un trabajo', () => {
+    expect(jobDeadline({ deadlineTurn: 3 }, 4)).toEqual({
+      late: true,
+      label: 'Caducado (era hasta el turno 3)',
+    })
+    expect(jobDeadline({ deadlineTurn: 4 }, 4)).toEqual({ late: false, label: 'Vence este turno' })
+    expect(jobDeadline({ deadlineTurn: 6 }, 4).label).toBe('Hasta el turno 6 (este y 2 más)')
   })
 
   it('un Find a Patron con éxito abre las ofertas de trabajo aunque aún no haya trabajo', () => {

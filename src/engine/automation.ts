@@ -2,7 +2,7 @@
  * Automatismos del turno (spec §9.1 F2.12–F2.18): flags deducidos de la hoja, inicio del Mundo
  * con un solo Confirmar, avisos preventivos y progreso de la condición de victoria. Puro.
  */
-import { allItems, currentWorld, rosterOf, type CampaignSheet } from './campaign'
+import { allItems, currentWorld, rosterOf, type CampaignSheet, type Job } from './campaign'
 import { debtIncrease, localRivals, upkeepCost } from './checks'
 import type { SheetOp } from './sheet'
 
@@ -204,4 +204,13 @@ export function victoryProgress(
   if (!condition) return undefined
   const value = Math.min(condition.target, condition.measure(sheet))
   return { condition, value, done: value >= condition.target }
+}
+
+/** Estado del plazo de un trabajo en el turno dado (para la tarjeta del mundo y los avisos). */
+export function jobDeadline(job: Pick<Job, 'deadlineTurn'>, turn: number): { late: boolean; label: string } {
+  const d = job.deadlineTurn
+  if (d < turn) return { late: true, label: `Caducado (era hasta el turno ${d})` }
+  if (d === turn) return { late: false, label: 'Vence este turno' }
+  const more = d - turn
+  return { late: false, label: `Hasta el turno ${d} (este y ${more} más)` }
 }

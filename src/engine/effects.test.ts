@@ -222,4 +222,22 @@ describe('efectos de tabla', () => {
     expect(created.next.rivals).toHaveLength(2)
     expect(created.next.rivals[1]).toMatchObject({ enemyType: 'Gangers', tracked: false })
   })
+
+  it('Generar cada oferta: la tabla Patron completa el Patrón local «Por determinar» o crea uno', () => {
+    expect(stepEffects('world.jobs.roll', 'patron')).toEqual([{ type: 'patronType' }])
+    expect(stepEffects('world.jobs.roll', 'danger-pay')).toEqual([])
+    expect(stepEffects(undefined, 'patron')).toEqual([])
+
+    const corp = row('Corporation', [{ type: 'patronType' }])
+    const worlds = [{ id: 'w1', name: 'Nova', traits: [], licence: 'none' as const, invaded: false }]
+    const elsewhere = { id: 'p0', type: UNDETERMINED, worldId: 'w0', persistent: false }
+    const pending = { id: 'p1', type: UNDETERMINED, worldId: 'w1', persistent: false }
+    const s = sheet({ worlds, currentWorldId: 'w1', patrons: [elsewhere, pending] })
+    const filled = apply(corp, {}, s)
+    expect(filled.next.patrons.map((p) => p.type)).toEqual([UNDETERMINED, 'Corporation'])
+    expect(filled.lines).toEqual([`Patrón ${UNDETERMINED} → Corporation`])
+
+    const created = apply(corp, {}, sheet({ worlds, currentWorldId: 'w1', patrons: [elsewhere] }))
+    expect(created.next.patrons[1]).toMatchObject({ type: 'Corporation', worldId: 'w1', persistent: false })
+  })
 })

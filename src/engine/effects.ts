@@ -12,7 +12,9 @@ import { diceRange, isDiceFormula, parseDiceNotation, type DiceObject } from './
 import {
   emptyStats,
   isBot,
+  localPatrons,
   rosterOf,
+  UNDETERMINED,
   type CampaignSheet,
   type Character,
   type CharacterType,
@@ -50,6 +52,11 @@ export type EffectDef =
    */
   | { type: 'rivalType' }
   | { type: 'addPatron' }
+  /**
+   * Tipo del Patrón = nombre de la fila: completa el primer Patrón local «Por determinar» o, si
+   * no hay ninguno, crea uno. Lo añade el paso «Generar cada oferta de Patrón» (`stepEffects`).
+   */
+  | { type: 'patronType' }
   /** Objeto con el nombre de la fila (o `name`). */
   | { type: 'addItem'; kind: ItemKind; name?: string }
   /** Perfil base de la especie de la fila: crea un tripulante o cambia uno existente. */
@@ -78,6 +85,7 @@ export const EFFECT_TYPES: readonly EffectType[] = [
   'addRival',
   'rivalType',
   'addPatron',
+  'patronType',
   'addItem',
   'profile',
   'origin',
@@ -99,8 +107,7 @@ const TARGETED: ReadonlySet<EffectType> = new Set([
 
 export const NEW_CHARACTER = 'new'
 
-/** Tipo provisional de los Rivales y Patrones que se crean sin tirar aún su tipo. */
-export const UNDETERMINED = 'Por determinar'
+export { UNDETERMINED }
 
 /** Subtablas de Enemy Encounter Category: su fila es el tipo de enemigo (p.94). */
 const ENEMY_SUBTABLES: ReadonlySet<string> = new Set([
@@ -112,10 +119,12 @@ const ENEMY_SUBTABLES: ReadonlySet<string> = new Set([
 
 /**
  * Efectos que añade el paso desde el que se tira (no la fila): en «Rivales iniciales», la
- * subtabla de enemigo da el tipo del Rival. Fuera de ese paso las mismas filas no tocan la hoja.
+ * subtabla de enemigo da el tipo del Rival; en «Generar cada oferta de Patrón», la tabla Patron
+ * da el tipo del Patrón. Fuera de esos pasos las mismas filas no tocan la hoja.
  */
 export function stepEffects(stepId: string | undefined, tableId: string): EffectDef[] {
   if (stepId === 'creation.start.rivals' && ENEMY_SUBTABLES.has(tableId)) return [{ type: 'rivalType' }]
+  if (stepId === 'world.jobs.roll' && tableId === 'patron') return [{ type: 'patronType' }]
   return []
 }
 
@@ -175,6 +184,7 @@ const LABELS: Record<EffectType, string> = {
   addRival: 'Rival',
   rivalType: 'tipo de Rival',
   addPatron: 'Patrón',
+  patronType: 'tipo de Patrón',
   addItem: 'objeto',
   profile: 'perfil',
   origin: 'origen',
@@ -423,6 +433,16 @@ export function planEffects(
               worldId: sheet.currentWorldId ?? '',
               tracked: false,
             },
+          })
+        return
+      }
+      case 'patronType': {
+        const pending = localPatrons(sheet).find((p) => p.type === UNDETERMINED)
+        if (pending) ops.push({ op: 'updatePatron', id: pending.id, patch: { type: row.result } })
+        else
+          ops.push({
+            op: 'addPatron',
+            patron: { id: newId(), type: row.result, worldId: sheet.currentWorldId ?? '', persistent: false },
           })
         return
       }

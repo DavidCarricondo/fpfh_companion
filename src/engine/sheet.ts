@@ -484,6 +484,10 @@ export function describeOp(before: CampaignSheet, after: CampaignSheet, o: Sheet
       return `Nuevo Patrón: ${o.patron.name || o.patron.type}`
     case 'updatePatron': {
       const p = after.patrons.find((x) => x.id === o.id)!
+      if (o.patch.type !== undefined && Object.keys(o.patch).length === 1) {
+        const prev = before.patrons.find((x) => x.id === o.id)!
+        return `Patrón ${p.name ? `${p.name}: ` : ''}${prev.type} → ${p.type}`
+      }
       return `Patrón editado: ${p.name || p.type}`
     }
     case 'removePatron': {
