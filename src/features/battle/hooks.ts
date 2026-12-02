@@ -68,3 +68,18 @@ export function usePool(resetKey: string): [number[], (v: number[]) => void] {
   const dice = state.key === resetKey ? state.dice : []
   return [dice, (v) => setState({ key: resetKey, dice: v })]
 }
+
+/** Estado de una batalla en pocas letras (etiqueta de la pestaña del turno). */
+export function battleStageShort(b: Battle | undefined): string {
+  if (!b) return '—'
+  if (b.stage === 'setup') return 'prep.'
+  if (b.stage === 'rounds') return b.ended ? 'fin' : `R${b.round}`
+  return '✓'
+}
+
+/** Estado de una batalla en una frase (registro de batallas). */
+export function battleStageText(b: Battle): string {
+  if (b.stage === 'setup') return 'En preparación'
+  if (b.stage === 'rounds') return b.ended ? 'Terminada, sin cerrar' : `En curso: ronda ${b.round}`
+  return 'Cerrada'
+}

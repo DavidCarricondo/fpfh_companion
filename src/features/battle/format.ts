@@ -5,6 +5,14 @@ import { getTable } from '../../content'
 import { AI_NAMES, type AiCode, type Combatant } from '../../engine/battle'
 import { normalizeItemName } from '../../engine/reference'
 
+export const STATUS_TEXT: Readonly<Record<Combatant['status'], string>> = {
+  active: '',
+  casualty: 'Baja',
+  'knocked-out': 'Fuera de combate (3 aturdimientos)',
+  bailed: 'Huyó',
+  'left-table': 'Salió del campo',
+}
+
 export const EDGE_LABELS = ['', 'Norte', 'Este', 'Sur', 'Oeste'] as const
 
 export function aiRow(ai: AiCode) {

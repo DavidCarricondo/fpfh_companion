@@ -87,7 +87,6 @@ test('v3: Opportunity completa en menos de 2 minutos, seis rondas sin perder la 
   })
   await page.getByRole('link', { name: 'Turno', exact: true }).click()
   await page.getByRole('tab', { name: /Batalla/ }).click()
-  await page.getByRole('link', { name: /Asistente de batalla/ }).click()
 
   // --- Preparación (criterio 1) ------------------------------------------------------------------
   const started = Date.now()

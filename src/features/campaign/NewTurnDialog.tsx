@@ -11,6 +11,7 @@ import type { Campaign } from '../../store/types'
 import { useUiStore } from '../../store/ui'
 import { useTurnFlags } from '../checklist/useTurnFlags'
 import { TURN_TABS } from '../labels'
+import { useTurnBattle } from '../battle/hooks'
 
 export function NewTurnDialog({ campaign, onDone }: { campaign: Campaign; onDone?: () => void }) {
   const [open, setOpen] = useState(false)
@@ -19,12 +20,16 @@ export function NewTurnDialog({ campaign, onDone }: { campaign: Campaign; onDone
   const undoEntry = useAppStore((s) => s.undoEntry)
   const showToast = useUiStore((s) => s.showToast)
 
+  const battle = useTurnBattle(campaign.id, campaign.turn)
   const pending = TURN_TABS.map((tab) => {
+    // La batalla la lleva el asistente: queda pendiente mientras no se cierre.
+    if (tab.assistant) return { label: tab.label, text: battle?.stage === 'done' ? undefined : 'sin cerrar' }
     const p = phaseProgress(stepsForPhases(allSteps, tab.phases), flags, progress.checked, {
       crewSize: campaign.settings.crewSize,
     })
-    return { label: tab.label, missing: p.total - p.done }
-  }).filter((t) => t.missing > 0)
+    const missing = p.total - p.done
+    return { label: tab.label, text: missing ? `${missing} ${missing === 1 ? 'paso' : 'pasos'}` : undefined }
+  }).filter((t) => t.text)
   const next = campaign.turn + 1
 
   const confirm = () => {
@@ -55,11 +60,11 @@ export function NewTurnDialog({ campaign, onDone }: { campaign: Campaign; onDone
           </Dialog.Title>
           {pending.length > 0 ? (
             <div className="space-y-2">
-              <p className="text-amber-200">Quedan pasos obligatorios sin marcar:</p>
+              <p className="text-amber-200">Queda por hacer:</p>
               <ul className="list-inside list-disc text-slate-300">
                 {pending.map((t) => (
                   <li key={t.label}>
-                    {t.label}: {t.missing} {t.missing === 1 ? 'paso' : 'pasos'}
+                    {t.label}: {t.text}
                   </li>
                 ))}
               </ul>
