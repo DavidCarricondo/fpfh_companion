@@ -1,9 +1,10 @@
 /**
- * Pantalla de batalla (#/c/:id/battle, spec §7 y §10): preparación, rondas y cierre de la batalla
- * del turno actual.
+ * Asistente de batalla (spec §7 y §10), en la pestaña Batalla del turno: preparación, rondas y
+ * cierre de la batalla del turno actual.
  */
 import { useEffect, useState } from 'react'
 import { MISSION_KINDS, type MissionKind } from '../../engine/battle'
+import { acceptedJob } from '../../engine/campaign'
 import { useAppStore } from '../../store/campaign'
 import type { Campaign } from '../../store/types'
 import { useTurnFlags } from '../checklist/useTurnFlags'
@@ -13,12 +14,12 @@ import { RoundView } from './RoundView'
 import { SetupView } from './SetupView'
 import { CloseView, DoneView } from './SummaryView'
 
-/** Tipo de misión que ya se intuye por las respuestas del turno. */
-function guessKind(flags: Readonly<Record<string, boolean>>): MissionKind {
+/** Tipo de misión que ya se intuye por las respuestas del turno (y el trabajo aceptado, con v2). */
+function guessKind(flags: Readonly<Record<string, boolean>>, campaign: Campaign): MissionKind {
   if (flags['invasion-battle'] || flags.invaded) return 'invasion'
   if (flags['rival-battle']) return 'rival'
   if (flags['quest-battle']) return 'quest'
-  if (flags['patron-job']) return 'patron'
+  if (flags['patron-job'] || (campaign.settings.automation && acceptedJob(campaign))) return 'patron'
   return 'opportunity'
 }
 
@@ -50,7 +51,7 @@ export function BattleView({ campaign }: { campaign: Campaign }) {
 function StartBattle({ campaign, onStarted }: { campaign: Campaign; onStarted(): void }) {
   const startBattle = useAppStore((s) => s.startBattle)
   const { flags } = useTurnFlags(campaign, campaign.turn)
-  const [kind, setKind] = useState<MissionKind>(() => guessKind(flags))
+  const [kind, setKind] = useState<MissionKind>(() => guessKind(flags, campaign))
   return (
     <div className="mx-auto w-full max-w-2xl">
       <Box title={`Batalla del turno ${campaign.turn}`}>

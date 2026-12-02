@@ -32,18 +32,15 @@ export interface TurnTab {
   phases: StepPhase[]
   /** Flags que interesa preguntar en la pestaña aunque ningún paso de ella los use. */
   extraFlags?: string[]
+  /** La pestaña es el asistente de batalla (v3), no una lista de pasos. */
+  assistant?: true
 }
 
 export const TURN_TABS: readonly TurnTab[] = [
   { id: 'travel', label: 'Viaje', phases: ['travel'] },
   { id: 'world', label: 'Mundo', phases: ['world'] },
-  // El tipo de batalla decide la columna de las tablas multicolumna (F1.13).
-  {
-    id: 'battle',
-    label: 'Batalla',
-    phases: ['battle-setup', 'battle'],
-    extraFlags: ['patron-job', 'quest-battle'],
-  },
+  // La batalla del turno la lleva el asistente (v3): los pasos 3A-3C son sus etapas, no casillas.
+  { id: 'battle', label: 'Batalla', phases: ['battle-setup', 'battle'], assistant: true },
   { id: 'post', label: 'Post-batalla', phases: ['post-battle', 'end'] },
 ]
 

@@ -59,7 +59,8 @@ describe('Nuevo turno', () => {
     renderAt(`/c/${id}/turn`)
     await user.click(await screen.findByRole('button', { name: 'Nuevo turno' }))
     const dialog = screen.getByRole('dialog')
-    expect(within(dialog).getByText('Quedan pasos obligatorios sin marcar:')).toBeInTheDocument()
+    expect(within(dialog).getByText('Queda por hacer:')).toBeInTheDocument()
+    expect(within(dialog).getByText('Batalla: sin cerrar')).toBeInTheDocument()
     expect(within(dialog).getByText(/Mundo: \d+ pasos/)).toBeInTheDocument()
     await user.click(within(dialog).getByRole('button', { name: 'Empezar igualmente' }))
 

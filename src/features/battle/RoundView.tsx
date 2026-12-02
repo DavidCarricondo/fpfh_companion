@@ -22,7 +22,7 @@ import type { Campaign } from '../../store/types'
 import { Box, D6Pool, UndoLast } from './common'
 import { useBattleAct, usePool } from './hooks'
 import { AiCard } from './DeploymentGuide'
-import { profileLine } from './format'
+import { profileLine, STATUS_TEXT } from './format'
 import { EndPhasePanel } from './EndPhasePanel'
 import { HitCalculator } from './HitCalculator'
 import { StarsOfStory } from './StarsOfStory'
@@ -318,14 +318,6 @@ function Roster({ battle }: { battle: Battle }) {
       </Box>
     </div>
   )
-}
-
-const STATUS_TEXT: Record<Combatant['status'], string> = {
-  active: '',
-  casualty: 'Baja',
-  'knocked-out': 'Fuera de combate (3 aturdimientos)',
-  bailed: 'Huyó',
-  'left-table': 'Salió del campo',
 }
 
 function FigureRow({ battle, c }: { battle: Battle; c: Combatant }) {

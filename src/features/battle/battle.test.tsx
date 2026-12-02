@@ -31,7 +31,7 @@ beforeEach(() => {
   })
 })
 
-function open(path = `/c/${id}/battle`) {
+function open(path = `/c/${id}/turn?tab=battle`) {
   const user = userEvent.setup()
   const router = createMemoryRouter(routes, { initialEntries: [path] })
   render(<RouterProvider router={router} />)
@@ -231,5 +231,16 @@ describe('asistente de batalla (v3)', () => {
     const item = await screen.findByText(/⚔ Batalla en preparación/)
     await user.click(item)
     expect(screen.getByRole('region', { name: 'Preparación' })).toHaveTextContent('Nota de preparación')
+  })
+
+  it('la pestaña Batallas recoge las batallas de la campaña y lleva a la del turno', async () => {
+    st().startBattle({ campaignId: id, turn: 1, kind: 'patron' })
+    const { user, router } = open(`/c/${id}/battles`)
+    const list = within(await screen.findByRole('list', { name: 'Batallas de la campaña' }))
+    expect(list.getByText('Turno 1 · Patron')).toBeInTheDocument()
+    expect(list.getByText('En preparación')).toBeInTheDocument()
+    await user.click(list.getByRole('link', { name: /Seguir con la batalla en el turno/ }))
+    expect(router.state.location.search).toBe('?tab=battle')
+    expect(await screen.findByRole('tab', { name: /^Batalla\s*prep\./, selected: true })).toBeInTheDocument()
   })
 })

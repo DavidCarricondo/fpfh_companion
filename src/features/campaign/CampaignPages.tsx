@@ -1,6 +1,7 @@
 /**
  * Pantallas de una campaña: Creación (#/c/:id/create), Turno (#/c/:id/turn), Diario (#/c/:id/log),
- * Hoja (#/c/:id/sheet, v2) y Batalla (#/c/:id/battle, v3).
+ * Hoja (#/c/:id/sheet, v2) y Batallas (#/c/:id/battles, v3: registro de las batallas de la campaña).
+ * El asistente de batalla vive en la pestaña Batalla del turno.
  */
 import * as Tabs from '@radix-ui/react-tabs'
 import { useState, type ReactNode } from 'react'
@@ -21,7 +22,8 @@ import { warnings } from '../../engine/automation'
 import { progressKey } from '../../store/campaign'
 import { SheetView } from '../sheet/SheetPage'
 import { BattleView } from '../battle/BattleView'
-import { useTurnBattle } from '../battle/hooks'
+import { battleStageShort, useTurnBattle } from '../battle/hooks'
+import { BattleRecord } from '../battle/BattleRecord'
 
 const sub = ({ isActive }: { isActive: boolean }) =>
   `inline-flex min-h-11 items-center rounded-md px-3 text-sm ${
@@ -64,8 +66,8 @@ function CampaignShell({
           <NavLink to={`/c/${campaign.id}/sheet`} className={sub}>
             Hoja
           </NavLink>
-          <NavLink to={`/c/${campaign.id}/battle`} className={sub}>
-            Batalla
+          <NavLink to={`/c/${campaign.id}/battles`} className={sub}>
+            Batallas
           </NavLink>
         </nav>
         <ResourceBar campaign={campaign} />
@@ -124,23 +126,32 @@ export function CreationPage() {
 }
 
 function TabLabel({ campaign, tab }: { campaign: Campaign; tab: TurnTab }) {
-  const { done, total } = useProgress(campaign, campaign.turn, tab.phases)
+  const { done, total } = useProgress(campaign, campaign.turn, tab.assistant ? [] : tab.phases)
   return (
     <>
       {tab.label}
       <span className="ml-2 text-xs text-slate-400">
-        {done}/{total}
+        {tab.assistant ? <BattleBadge campaign={campaign} /> : `${done}/${total}`}
       </span>
     </>
   )
 }
 
+/** Estado de la batalla del turno en la etiqueta de su pestaña. */
+function BattleBadge({ campaign }: { campaign: Campaign }) {
+  const battle = useTurnBattle(campaign.id, campaign.turn)
+  return <>{battleStageShort(battle)}</>
+}
+
+const isTurnTab = (t: string | null): t is string => TURN_TABS.some((x) => x.id === t)
+
 export function TurnPage() {
-  const [params] = useSearchParams()
-  const [tab, setTab] = useState(() => {
-    const t = params.get('tab')
-    return TURN_TABS.some((x) => x.id === t) ? t! : 'travel'
-  })
+  // La pestaña vive en la URL (?tab=…): los enlaces dentro del turno (p. ej. «Ir a la post-batalla»)
+  // cambian de pestaña sin salir de la página.
+  const [params, setParams] = useSearchParams()
+  const current = params.get('tab')
+  const tab = isTurnTab(current) ? current : 'travel'
+  const setTab = (t: string) => setParams({ tab: t }, { replace: true })
   return (
     <CampaignShell actions={(c) => <NewTurnDialog campaign={c} onDone={() => setTab('travel')} />}>
       {(c) => (
@@ -158,13 +169,16 @@ export function TurnPage() {
           </Tabs.List>
           {TURN_TABS.map((t) => (
             <Tabs.Content key={t.id} value={t.id} className="flex min-h-0 flex-1 flex-col gap-3">
-              {t.id === 'battle' && <BattleLink campaign={c} />}
-              <ChecklistView
-                campaign={c}
-                turn={c.turn}
-                phases={t.phases}
-                {...(t.extraFlags ? { extraFlags: t.extraFlags } : {})}
-              />
+              {t.assistant ? (
+                <BattleView campaign={c} />
+              ) : (
+                <ChecklistView
+                  campaign={c}
+                  turn={c.turn}
+                  phases={t.phases}
+                  {...(t.extraFlags ? { extraFlags: t.extraFlags } : {})}
+                />
+              )}
             </Tabs.Content>
           ))}
         </Tabs.Root>
@@ -173,28 +187,8 @@ export function TurnPage() {
   )
 }
 
-/** Acceso al asistente de batalla desde la pestaña Batalla del turno. */
-function BattleLink({ campaign }: { campaign: Campaign }) {
-  const battle = useTurnBattle(campaign.id, campaign.turn)
-  const state = !battle
-    ? 'Prepara el escenario y lleva las rondas con el asistente.'
-    : battle.stage === 'setup'
-      ? 'Batalla en preparación.'
-      : battle.stage === 'rounds'
-        ? `Batalla en curso: ronda ${battle.round}.`
-        : 'Batalla cerrada: el resultado ya está en la post-batalla.'
-  return (
-    <div className="flex flex-wrap items-center gap-3 rounded-xl border border-sky-900 bg-sky-950/30 p-3">
-      <p className="text-sm">{state}</p>
-      <Link to={`/c/${campaign.id}/battle`} className="btn-primary ml-auto">
-        {battle ? 'Abrir el asistente de batalla' : 'Asistente de batalla'} →
-      </Link>
-    </div>
-  )
-}
-
-export function BattlePage() {
-  return <CampaignShell>{(c) => <BattleView campaign={c} />}</CampaignShell>
+export function BattlesPage() {
+  return <CampaignShell>{(c) => <BattleRecord campaign={c} />}</CampaignShell>
 }
 
 export function SheetPage() {

@@ -1,5 +1,5 @@
-import type { RouteObject } from 'react-router'
-import { BattlePage, CreationPage, LogPage, SheetPage, TurnPage } from '../features/campaign/CampaignPages'
+import { Navigate, type RouteObject } from 'react-router'
+import { BattlesPage, CreationPage, LogPage, SheetPage, TurnPage } from '../features/campaign/CampaignPages'
 import { HomePage } from '../features/campaign/HomePage'
 import { GlossaryPage } from '../features/glossary/GlossaryPage'
 import { SettingsPage } from '../features/settings/SettingsPage'
@@ -17,7 +17,9 @@ export const routes: RouteObject[] = [
       { path: '/c/:id/turn', element: <TurnPage /> },
       { path: '/c/:id/log', element: <LogPage /> },
       { path: '/c/:id/sheet', element: <SheetPage /> },
-      { path: '/c/:id/battle', element: <BattlePage /> },
+      { path: '/c/:id/battles', element: <BattlesPage /> },
+      // Antes, el asistente de batalla tenía su propia pantalla: ahora está en la pestaña del turno.
+      { path: '/c/:id/battle', element: <Navigate to="../turn?tab=battle" relative="path" replace /> },
       { path: '/tables', element: <TablesPage /> },
       { path: '/glossary', element: <GlossaryPage /> },
       { path: '/settings', element: <SettingsPage /> },
