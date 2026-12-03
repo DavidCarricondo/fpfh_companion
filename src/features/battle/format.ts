@@ -3,6 +3,7 @@
  */
 import { getTable } from '../../content'
 import { AI_NAMES, type AiCode, type Combatant } from '../../engine/battle'
+import type { Item } from '../../engine/campaign'
 import { normalizeItemName } from '../../engine/reference'
 
 export const STATUS_TEXT: Readonly<Record<Combatant['status'], string>> = {
@@ -43,4 +44,9 @@ export function profileLine(c: Combatant): string {
   ]
     .filter(Boolean)
     .join(' · ')
+}
+
+/** Equipo de un tripulante que no son armas (las armas ya van en su perfil de batalla). */
+export function carriedItems(equipment: readonly Item[]): Item[] {
+  return equipment.filter((i) => i.kind !== 'weapon' && i.kind !== 'ship-part')
 }

@@ -22,8 +22,10 @@ import type { Campaign } from '../../store/types'
 import { Box, D6Pool, UndoLast } from './common'
 import { useBattleAct, usePool } from './hooks'
 import { AiCard } from './DeploymentGuide'
-import { profileLine, STATUS_TEXT } from './format'
+import { carriedItems, profileLine, STATUS_TEXT } from './format'
 import { EndPhasePanel } from './EndPhasePanel'
+import { Loadout } from './Loadout'
+import type { Item } from '../../engine/campaign'
 import { HitCalculator } from './HitCalculator'
 import { StarsOfStory } from './StarsOfStory'
 
@@ -43,7 +45,7 @@ export function RoundView({ campaign, battle }: Props) {
           <PhaseList battle={battle} />
         )}
         {battle.phase === 'end' && <EndPhasePanel campaign={campaign} battle={battle} />}
-        <Roster battle={battle} />
+        <Roster campaign={campaign} battle={battle} />
       </div>
       <aside className="space-y-4">
         <ScenarioCard battle={battle} />
@@ -299,13 +301,18 @@ function PhaseList({ battle }: { battle: Battle }) {
 }
 
 /** Marcadores por figura (F3.8): aturdimientos, baja, huida y fuera de mesa. */
-function Roster({ battle }: { battle: Battle }) {
+function Roster({ campaign, battle }: Props) {
   return (
     <div className="grid gap-4 xl:grid-cols-2">
       <Box title="Tripulación">
         <ul className="space-y-2">
           {battle.crew.map((c) => (
-            <FigureRow key={c.id} battle={battle} c={c} />
+            <FigureRow
+              key={c.id}
+              battle={battle}
+              c={c}
+              items={carriedItems(campaign.crew.find((x) => x.id === c.refId)?.equipment ?? [])}
+            />
           ))}
         </ul>
       </Box>
@@ -320,7 +327,7 @@ function Roster({ battle }: { battle: Battle }) {
   )
 }
 
-function FigureRow({ battle, c }: { battle: Battle; c: Combatant }) {
+function FigureRow({ battle, c, items }: { battle: Battle; c: Combatant; items?: readonly Item[] }) {
   const act = useBattleAct(battle.id)
   const [killing, setKilling] = useState(false)
   const out = c.status !== 'active'
@@ -352,7 +359,12 @@ function FigureRow({ battle, c }: { battle: Battle; c: Combatant }) {
         )}
         {!out && c.activated && <span className="text-xs text-slate-500">ya actuó</span>}
       </div>
-      {!out && <p className="text-xs text-slate-400">{profileLine(c)}</p>}
+      {!out && (
+        <div className="space-y-1 text-xs">
+          <p className="text-slate-400">{profileLine(c)}</p>
+          <Loadout weapons={c.profile.weapons} {...(items ? { items } : {})} rules={c.rules} />
+        </div>
+      )}
       <div className="flex flex-wrap gap-1">
         {out ? (
           <button
