@@ -3,6 +3,7 @@ import userEvent, { type UserEvent } from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { routes } from '../../app/routes'
+import { crewCombatant } from '../../engine/battleSetup'
 import { character } from '../../engine/fixtures'
 import { progressKey, resetAppStore, useAppStore } from '../../store/campaign'
 import { useUiStore } from '../../store/ui'
@@ -242,5 +243,45 @@ describe('asistente de batalla (v3)', () => {
     await user.click(list.getByRole('link', { name: /Seguir con la batalla en el turno/ }))
     expect(router.state.location.search).toBe('?tab=battle')
     expect(await screen.findByRole('tab', { name: /^Batalla\s*prep\./, selected: true })).toBeInTheDocument()
+  })
+
+  it('en las rondas, cada figura muestra sus armas y su equipo con el perfil del libro', async () => {
+    st().applySheet({
+      campaignId: id,
+      ops: [
+        {
+          op: 'addItem',
+          to: 'c0',
+          item: { id: 'g0', name: 'Battle dress', kind: 'gear', damaged: false },
+        },
+      ],
+    })
+    const bid = st().startBattle({ campaignId: id, turn: 1, kind: 'opportunity' })
+    const flint = st().campaigns[id]!.crew.find((c) => c.id === 'c0')!
+    st().battleAction(bid, { type: 'setCrew', crew: [crewCombatant(flint)] })
+    st().battleAction(bid, {
+      type: 'addEnemies',
+      reason: 'Prueba',
+      enemies: [
+        {
+          id: 'e1',
+          side: 'enemy',
+          name: 'Gangers 1',
+          profile: { speed: 4, combat: 0, toughness: 3, weapons: ['Colony rifle'] },
+          rules: 'Leg it',
+          stuns: 0,
+          status: 'active',
+          activated: false,
+        },
+      ],
+    })
+    st().battleAction(bid, { type: 'startRounds' })
+    open()
+    const crew = within(await screen.findByRole('region', { name: 'Tripulación' }))
+    expect(crew.getByText(/Battle dress/).closest('li')).toHaveTextContent(/Saving Throw of 5\+/)
+    expect(crew.getByText('Hand gun').closest('li')).toHaveTextContent(/Damage|Daño/)
+    const enemies = within(screen.getByRole('region', { name: 'Enemigos' }))
+    expect(enemies.getByText('Colony rifle').closest('li')).toHaveTextContent(/Daño/)
+    expect(enemies.getByText('Reglas especiales')).toBeInTheDocument()
   })
 })

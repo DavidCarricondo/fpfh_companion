@@ -4,7 +4,8 @@
 import { useState } from 'react'
 import type { Combatant } from '../../engine/battle'
 import { splitWeapons } from '../../engine/battleSetup'
-import { profileLine, weaponStats } from './format'
+import { profileLine } from './format'
+import { Loadout } from './Loadout'
 
 const ROLE_LABELS = {
   specialist: 'Especialista',
@@ -50,21 +51,7 @@ export function EnemyCard({
         )}
       </header>
       <p className="text-slate-300">{profileLine(enemy)}</p>
-      <ul className="space-y-0.5">
-        {enemy.profile.weapons.map((w, i) => (
-          <li key={i}>
-            <span className="font-medium">{w}</span>
-            {weaponStats(w) && <span className="text-slate-400"> — {weaponStats(w)}</span>}
-          </li>
-        ))}
-        {enemy.profile.weapons.length === 0 && <li className="text-slate-500">Sin arma anotada</li>}
-      </ul>
-      {enemy.rules && (
-        <details className="text-slate-400">
-          <summary className="cursor-pointer">Reglas especiales</summary>
-          <p className="mt-1">{enemy.rules}</p>
-        </details>
-      )}
+      <Loadout weapons={enemy.profile.weapons} rules={enemy.rules} />
       {editing && onEdit && (
         <form
           className="grid gap-2 pt-2 sm:grid-cols-2"
