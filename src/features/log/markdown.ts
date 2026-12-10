@@ -120,14 +120,19 @@ export function logToMarkdown(campaign: Campaign, log: readonly LogEntry[], expo
 
 /** "diario-nova-rest-2026-11-27.md" */
 export function markdownFileName(campaign: Campaign, exportedAt: Date): string {
+  return exportFileName('diario', campaign, exportedAt)
+}
+
+/** "<prefijo>-nova-rest-2026-11-27.md" */
+export function exportFileName(prefix: string, campaign: Pick<Campaign, 'name'>, exportedAt: Date): string {
   const slug =
     campaign.name
       .toLowerCase()
       .normalize('NFD')
-      .replace(/[̀-ͯ]/g, '')
+      .replace(/[\u0300-\u036f]/g, '')
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-|-$/g, '') || 'campana'
   const pad = (n: number) => String(n).padStart(2, '0')
   const date = `${exportedAt.getFullYear()}-${pad(exportedAt.getMonth() + 1)}-${pad(exportedAt.getDate())}`
-  return `diario-${slug}-${date}.md`
+  return `${prefix}-${slug}-${date}.md`
 }
