@@ -5,6 +5,7 @@ import * as Tabs from '@radix-ui/react-tabs'
 import { useState } from 'react'
 import type { Campaign } from '../../store/types'
 import { CrewTab } from './CrewTab'
+import { ExportSheetDialog } from './ExportSheetDialog'
 import { ContactsTab, WorldsTab } from './ContactsTab'
 import { Card, NumberField, Row } from './fields'
 import { useApplySheet } from './useApplySheet'
@@ -29,7 +30,7 @@ export function SheetView({ campaign, initialTab }: { campaign: Campaign; initia
   const props = { sheet: campaign, apply }
   return (
     <div className="space-y-4">
-      <Card title="Recursos">
+      <Card title="Recursos" actions={<ExportSheetDialog campaign={campaign} />}>
         <div className="flex flex-wrap gap-x-8 gap-y-2">
           <Row label="Créditos">
             <NumberField

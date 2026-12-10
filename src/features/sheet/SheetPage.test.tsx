@@ -1,7 +1,8 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import * as download from '../../lib/download'
 import { routes } from '../../app/routes'
 import { resetAppStore, useAppStore } from '../../store/campaign'
 import { useUiStore } from '../../store/ui'
@@ -64,5 +65,24 @@ describe('hoja de campaña', () => {
         .at(-1)!.text,
     ).toBe('Créditos: 0 → 12')
     expect(screen.getByRole('link', { name: /Recursos de la campaña/ })).toHaveTextContent('Créditos 12')
+  })
+
+  it('descargar la hoja: todas las secciones marcadas por defecto; se pueden desmarcar', async () => {
+    const user = userEvent.setup()
+    const spy = vi.spyOn(download, 'downloadText').mockImplementation(() => {})
+    setup()
+    await user.click(await screen.findByRole('button', { name: 'Descargar hoja' }))
+    const dialog = screen.getByRole('dialog')
+    const boxes = within(dialog).getAllByRole('checkbox')
+    expect(boxes).toHaveLength(7)
+    expect(boxes.every((b) => (b as HTMLInputElement).checked)).toBe(true)
+    await user.click(within(dialog).getByLabelText('Recursos'))
+    await user.click(within(dialog).getByRole('button', { name: 'Descargar' }))
+    expect(spy).toHaveBeenCalledOnce()
+    const [name, text] = spy.mock.calls[0]!
+    expect(name).toMatch(/^hoja-nova-rest-\d{4}-\d{2}-\d{2}\.md$/)
+    expect(text).toContain('## Tripulación')
+    expect(text).not.toContain('## Recursos')
+    spy.mockRestore()
   })
 })
