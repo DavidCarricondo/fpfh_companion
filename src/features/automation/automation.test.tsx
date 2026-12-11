@@ -69,6 +69,8 @@ describe('automatismos del turno (v2)', () => {
     // F2.13: mantenimiento + deuda + Sick Bay.
     const start = screen.getByRole('region', { name: 'Inicio del Mundo' })
     expect(within(start).getByText('Mantenimiento: 5 tripulantes → 1 crédito')).toBeInTheDocument()
+    // Turno 1: el Patrón inicial hace su oferta (p.24).
+    expect(within(start).getByText('Oferta de trabajo de tu Patrón inicial Corporation')).toBeInTheDocument()
     await user.click(within(start).getByRole('button', { name: 'Confirmar mantenimiento' }))
     const c = st().campaigns[id]!
     expect(c.credits).toBe(9)
@@ -108,11 +110,17 @@ describe('automatismos del turno (v2)', () => {
     // Una oferta no hace al Patrón contacto: los contactos no cambian; la oferta sale en la tarjeta.
     expect(st().campaigns[id]!.patrons.map((x) => x.type)).toEqual(['Corporation'])
     expect(st().campaigns[id]!.jobs).toEqual([
+      expect.objectContaining({
+        patronId: 'p',
+        patronType: 'Corporation',
+        status: 'offered',
+        offeredTurn: 1,
+      }),
       expect.objectContaining({ patronType: 'Por determinar', status: 'offered', offeredTurn: 1 }),
     ])
     const world = screen.getByRole('region', { name: 'Mundo actual' })
     expect(within(world).getByText('Patrones locales (1)')).toBeInTheDocument()
-    expect(within(world).getByText('Ofertas de este turno (1)')).toBeInTheDocument()
+    expect(within(world).getByText('Ofertas de este turno (2)')).toBeInTheDocument()
     expect(within(world).getByText('Por determinar')).toBeInTheDocument()
   })
 

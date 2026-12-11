@@ -16,7 +16,7 @@ import {
   rosterOf,
   UNDETERMINED,
 } from '../../engine/campaign'
-import { JOB_STATUS_LABELS, travelJobOps } from '../../engine/jobs'
+import { JOB_STATUS_LABELS, pinWorldlessOps, travelJobOps } from '../../engine/jobs'
 import { JobSummary } from './JobPanels'
 import { LICENCE_LABELS } from '../../engine/sheet'
 import { MAX_PER_TASK, TASKS, type TaskId } from '../../engine/checks'
@@ -198,6 +198,7 @@ function ArrivalCard({ campaign, turn }: Props) {
             if (!name.trim()) return
             const id = ulid()
             const ops: SheetOp[] = [
+              ...pinWorldlessOps(campaign, ulid),
               {
                 op: 'addWorld',
                 world: { id, name: name.trim(), traits: [], licence: 'none', invaded: false },
@@ -236,7 +237,7 @@ function ArrivalCard({ campaign, turn }: Props) {
 function WorldStartCard({ campaign, turn, steps, progress }: Props) {
   const apply = useApplySheet(campaign.id)
   const mark = useMarkSteps(campaign, turn, steps)
-  const plan = worldStartPlan(campaign)
+  const plan = worldStartPlan(campaign, ulid)
   const done = !!progress.checked['world.upkeep.pay']?.[0]
   return (
     <section className={card} aria-label="Inicio del Mundo">

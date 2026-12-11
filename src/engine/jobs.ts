@@ -10,6 +10,7 @@ import {
   jobHas,
   jobIsPersistent,
   jobName,
+  localPatrons,
   UNDETERMINED,
   type CampaignSheet,
   type JobOffer,
@@ -157,6 +158,18 @@ export function newOffer(input: { id: string; worldId: string; turn: number }, c
 }
 
 /**
+ * Patrones iniciales (Creación, p.24): son locales del mundo inicial y cada uno hace su oferta en
+ * el primer turno. Devuelve las ofertas de los contactos locales que aún no han ofrecido ninguna;
+ * solo en el turno 1 (después, las ofertas salen de Find a Patron).
+ */
+export function startingPatronOffers(sheet: CampaignSheet, newId: () => string): JobOffer[] {
+  if (sheet.turn !== 1) return []
+  return localPatrons(sheet)
+    .filter((p) => !sheet.jobs.some((j) => j.patronId === p.id))
+    .map((p) => newOffer({ id: newId(), worldId: sheet.currentWorldId ?? '', turn: sheet.turn }, p))
+}
+
+/**
  * Aceptar una oferta (p.77): las demás ofertas de este turno se rechazan («elige uno de los
  * trabajos»). Solo un trabajo aceptado a la vez.
  */
@@ -287,6 +300,30 @@ export function turnStartJobOps(
     }
   }
   return { ops, lines }
+}
+
+/**
+ * Antes de llegar a un mundo nuevo: los Rivales y contactos sin mundo (de la Creación, si no se
+ * anotó el mundo inicial) se quedan en el mundo que dejáis. Así, al viajar, los contactos no
+ * Persistent se quedan atrás y los Rivales solo os siguen si lo dice su tirada (p.72). Sin mundo
+ * anotado, se crea uno («Mundo inicial») para ello.
+ */
+export function pinWorldlessOps(sheet: CampaignSheet, newId: () => string): SheetOp[] {
+  const rivals = sheet.rivals.filter((r) => !r.worldId)
+  const patrons = sheet.patrons.filter((p) => !p.worldId)
+  if (!rivals.length && !patrons.length) return []
+  const ops: SheetOp[] = []
+  let worldId = sheet.currentWorldId
+  if (!worldId) {
+    worldId = newId()
+    ops.push({
+      op: 'addWorld',
+      world: { id: worldId, name: 'Mundo inicial', traits: [], licence: 'none', invaded: false },
+    })
+  }
+  for (const r of rivals) ops.push({ op: 'updateRival', id: r.id, patch: { worldId } })
+  for (const p of patrons) ops.push({ op: 'updatePatron', id: p.id, patch: { worldId } })
+  return ops
 }
 
 /**

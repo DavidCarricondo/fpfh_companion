@@ -518,7 +518,7 @@ describe('automatismos', () => {
 
   it('inicio del Mundo: mantenimiento, deuda y Sick Bay en una confirmación (F2.13)', () => {
     const s = sheet({ crew: [...crew(5), character('s', 'Simon', { sickBayTurns: 2, status: 'sick-bay' })] })
-    const plan = worldStartPlan(s)
+    const plan = worldStartPlan(s, () => 'x')
     expect(plan.lines).toEqual([
       'Mantenimiento: 5 tripulantes → 1 crédito',
       'Deuda: 22 → 23 (sin pagos; si quieres pagar, usa el paso «Deuda de la nave»)',
@@ -526,7 +526,7 @@ describe('automatismos', () => {
     ])
     expect(plan.steps).toEqual(['world.upkeep.pay', 'world.upkeep.debt', 'world.upkeep.sick-bay'])
     expect(runOps(s, plan.ops).next).toMatchObject({ credits: 9, ship: { debt: 23 } })
-    const high = worldStartPlan(sheet({ ship: { ...sheet().ship!, debt: 74 } }))
+    const high = worldStartPlan(sheet({ ship: { ...sheet().ship!, debt: 74 } }), () => 'x')
     expect(high.steps).not.toContain('world.upkeep.debt')
     expect(high.notes.at(-1)).toMatch(/embargo/)
   })
