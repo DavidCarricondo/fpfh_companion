@@ -243,7 +243,7 @@ describe('más automatismos', () => {
   })
 
   it('inicio del Mundo sin créditos suficientes ni deuda; sin avisos con todo en orden', () => {
-    const plan = worldStartPlan(sheet({ credits: 0, ship: { ...sheet().ship!, debt: 0 } }))
+    const plan = worldStartPlan(sheet({ credits: 0, ship: { ...sheet().ship!, debt: 0 } }), () => 'x')
     expect(plan.ops).toEqual([])
     expect(plan.notes[0]).toMatch(/^Falta 1 crédito/)
     const ok = sheet({

@@ -247,7 +247,7 @@
       "phase": "creation",
       "section": "8. Recursos iniciales y arranque",
       "title": "Patrones iniciales",
-      "body": "Son locales del mundo inicial; se generan en el primer turno (paso “Ofertas de trabajo”).",
+      "body": "Son locales del mundo inicial y cada uno hace su oferta de trabajo en el primer turno: el Inicio del Mundo la anota y se genera en el paso “Generar cada oferta de Patrón”, donde la tabla Patron fija su tipo.",
       "page": [24, 83],
       "when": {
         "flag": "starting-patrons"

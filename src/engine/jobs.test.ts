@@ -9,12 +9,16 @@ import {
   jobThreshold,
   newOffer,
   patronStatus,
+  pinWorldlessOps,
   rejectOps,
+  startingPatronOffers,
   travelJobOps,
   turnStartJobOps,
   vengefulOps,
 } from './jobs'
 import { runOps } from './sheet'
+import { stateFlags, worldStartPlan } from './automation'
+import { localPatrons, localRivals } from './campaign'
 
 const offer = (id: string, over: Partial<JobOffer> = {}): JobOffer => ({
   id,
@@ -178,5 +182,82 @@ describe('trabajos de Patrón (docs/PATRON-JOBS.md)', () => {
       ['ben', 'accepted', 'x'],
       ['old', 'rejected', 'w'],
     ])
+  })
+})
+
+describe('Patrones y Rivales de la Creación', () => {
+  const ids = () => {
+    let n = 0
+    return () => `id${++n}`
+  }
+  const created = (over: Parameters<typeof sheet>[0] = {}) =>
+    sheet({
+      turn: 1,
+      patrons: [contact('p1', { type: UNDETERMINED, worldId: '' })],
+      rivals: [{ id: 'r1', name: '', enemyType: UNDETERMINED, worldId: '', tracked: false }],
+      ...over,
+    })
+
+  it('en el turno 1, cada Patrón inicial hace su oferta en el Inicio del Mundo', () => {
+    const s = created()
+    expect(stateFlags(s)['job-offer']).toBe(false)
+    const plan = worldStartPlan(s, ids())
+    expect(plan.lines).toContain(`Oferta de trabajo de tu Patrón inicial ${UNDETERMINED}`)
+    const next = runOps(s, plan.ops).next
+    expect(next.jobs).toEqual([
+      expect.objectContaining({
+        patronId: 'p1',
+        patronType: UNDETERMINED,
+        offeredTurn: 1,
+        status: 'offered',
+      }),
+    ])
+    // Los pasos de ofertas se abren y la oferta no se repite.
+    expect(stateFlags(next)['job-offer']).toBe(true)
+    expect(startingPatronOffers(next, ids())).toEqual([])
+  })
+
+  it('solo en el turno 1 y solo para contactos locales sin oferta', () => {
+    expect(startingPatronOffers(created({ turn: 2 }), ids())).toEqual([])
+    const s = created({
+      currentWorldId: 'w2',
+      worlds: [
+        { id: 'w1', name: 'A', traits: [], licence: 'none', invaded: false },
+        { id: 'w2', name: 'B', traits: [], licence: 'none', invaded: false },
+      ],
+      patrons: [contact('p1', { worldId: 'w1' }), contact('p2', { worldId: 'w2' })],
+    })
+    expect(startingPatronOffers(s, ids()).map((j) => j.patronId)).toEqual(['p2'])
+  })
+
+  it('al viajar sin mundo inicial anotado, los Rivales y contactos sin mundo se quedan atrás', () => {
+    const s = created()
+    // Sin mundo, cuentan como locales.
+    expect(localRivals(s)).toHaveLength(1)
+    const ops = [
+      ...pinWorldlessOps(s, ids()),
+      {
+        op: 'addWorld' as const,
+        world: { id: 'new', name: 'Nuevo', traits: [], licence: 'none' as const, invaded: false },
+        makeCurrent: true,
+      },
+    ]
+    const next = runOps(s, ops).next
+    expect(next.worlds.map((w) => w.name)).toEqual(['Mundo inicial', 'Nuevo'])
+    expect(next.currentWorldId).toBe('new')
+    expect(localRivals(next)).toEqual([])
+    expect(localPatrons(next)).toEqual([])
+  })
+
+  it('con mundo actual, se fijan en él sin crear otro', () => {
+    const s = created({
+      currentWorldId: 'w1',
+      worlds: [{ id: 'w1', name: 'A', traits: [], licence: 'none', invaded: false }],
+    })
+    expect(pinWorldlessOps(s, ids())).toEqual([
+      { op: 'updateRival', id: 'r1', patch: { worldId: 'w1' } },
+      { op: 'updatePatron', id: 'p1', patch: { worldId: 'w1' } },
+    ])
+    expect(pinWorldlessOps(sheet(), ids())).toEqual([])
   })
 })

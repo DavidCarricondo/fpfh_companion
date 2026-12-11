@@ -4,6 +4,7 @@
  */
 import { allItems, currentWorld, jobName, localJobs, rosterOf, type CampaignSheet } from './campaign'
 import { debtIncrease, localRivals, upkeepCost } from './checks'
+import { startingPatronOffers } from './jobs'
 import type { SheetOp } from './sheet'
 
 /** Lo que ya ha pasado en este turno y cuenta para los flags deducidos. */
@@ -67,8 +68,9 @@ export interface WorldStartPlan {
 /**
  * Inicio del Mundo (F2.13): mantenimiento, subida de la deuda y −1 turno en Sick Bay, en una
  * sola confirmación (p.76). Si la deuda llega a 75, la tirada de embargo se hace en su paso.
+ * En el turno 1, además, la oferta de cada Patrón inicial (p.24).
  */
-export function worldStartPlan(sheet: CampaignSheet): WorldStartPlan {
+export function worldStartPlan(sheet: CampaignSheet, newId: () => string): WorldStartPlan {
   const ops: SheetOp[] = []
   const lines: string[] = []
   const steps: string[] = []
@@ -111,6 +113,16 @@ export function worldStartPlan(sheet: CampaignSheet): WorldStartPlan {
     )
   }
   if (sick.length) steps.push('world.upkeep.sick-bay')
+
+  const offers = startingPatronOffers(sheet, newId)
+  for (const job of offers) {
+    ops.push({ op: 'addJob', job })
+    lines.push(`Oferta de trabajo de tu Patrón inicial ${jobName(job)}`)
+  }
+  if (offers.length)
+    notes.push(
+      'Genera cada oferta en «Generar cada oferta de Patrón» (la tabla Patron fija el tipo del contacto).',
+    )
   return { ops, lines, steps, notes }
 }
 
