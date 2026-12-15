@@ -97,6 +97,8 @@ export interface LogEntry {
   minor?: boolean
   /** v3: entrada resumen de una batalla cerrada (F3.15). */
   summary?: boolean
+  /** Edición a mano desde la Hoja (no un efecto de un paso o una tirada). */
+  manual?: boolean
 }
 
 export type { Battle } from '../engine/battle'

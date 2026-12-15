@@ -332,6 +332,7 @@ export const logEntrySchema = z.object({
   battlePatch: statePatch.optional(),
   minor: z.boolean().optional(),
   summary: z.boolean().optional(),
+  manual: z.boolean().optional(),
 })
 
 const campaignDataSchema = z.object({

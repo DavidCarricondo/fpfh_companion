@@ -47,7 +47,7 @@ function groupEntries(items: Item[]): Group[] {
   const out: Group[] = []
   for (const item of items) {
     const e = firstOf(item)
-    const phase = e.phase ? PHASE_LABELS[e.phase] : 'General'
+    const phase = e.manual ? 'Hoja' : e.phase ? PHASE_LABELS[e.phase] : 'General'
     const last = out[out.length - 1]
     if (last && last.turn === e.turn && last.phase === phase) last.entries.push(item)
     else out.push({ turn: e.turn, phase, entries: [item] })
@@ -140,7 +140,8 @@ function LogItem({ entry: e, compact }: { entry: LogEntry; compact: boolean }) {
   const setEntryNote = useAppStore((s) => s.setEntryNote)
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(e.note ?? '')
-  const muted = e.kind === 'state-change' || e.kind === 'step-done' || e.minor
+  // Las ediciones a mano de la Hoja no se atenúan: no las deja ningún paso, solo el jugador.
+  const muted = (e.kind === 'state-change' && !e.manual) || e.kind === 'step-done' || e.minor
 
   return (
     <li

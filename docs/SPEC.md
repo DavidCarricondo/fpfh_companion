@@ -244,6 +244,7 @@ interface LogEntry {
   text: string // línea legible: 'Injury Table (D100=48): Serious injury — Twitch, 1D3+1 turns'
   note?: string // texto libre del jugador
   patch?: StatePatch // (v2) cambio aplicado, para deshacer
+  manual?: boolean // edición a mano desde la Hoja: grupo «Hoja» en el diario y en la exportación
   undone?: boolean
 }
 ```
@@ -634,7 +635,13 @@ _Exportado el {fecha} · Turno {n}_
 ### Post-batalla
 
 - Injury Table (D100=48) → Serious injury — Simon, 1D3+1 turnos
+
+### Cambios en la hoja
+
+- Rival Gangers: nombre — → Los Grises
 ```
+
+Las ediciones a mano de la Hoja (`manual: true`) van en su apartado «Cambios en la hoja», tras las fases; los efectos automáticos en la hoja (de pasos y tiradas) no salen en la crónica.
 
 ### 8.4 Criterios de aceptación de v1
 

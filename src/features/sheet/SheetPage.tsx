@@ -25,8 +25,9 @@ const TABS = [
 export function SheetView({ campaign, initialTab }: { campaign: Campaign; initialTab?: string }) {
   const [tab, setTab] = useState<string>(() => (TABS.some((t) => t.id === initialTab) ? initialTab! : 'crew'))
   const applyRaw = useApplySheet(campaign.id)
+  // Ediciones a mano: en el diario salen como «Hoja» y entran en la exportación.
   const apply = (ops: Parameters<typeof applyRaw>[0]) => {
-    applyRaw(ops)
+    applyRaw(ops, { manual: true })
   }
   const props = { sheet: campaign, apply }
   const battles = useAppStore((s) => s.battles)
