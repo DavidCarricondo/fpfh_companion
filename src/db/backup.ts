@@ -259,7 +259,7 @@ export const battleSchema = z.object({
   edge: int.optional(),
   initiative: z.object({ seized: z.boolean(), acted: z.array(z.string()) }).optional(),
   round: int.min(0),
-  phase: z.enum(['reaction', 'quick', 'enemy', 'slow', 'end']),
+  phase: z.enum(['initiative', 'reaction', 'quick', 'enemy', 'slow', 'end']),
   casualtiesThisRound: int.min(0),
   extraMoraleDice: int.min(0),
   stubbornUsed: z.boolean(),

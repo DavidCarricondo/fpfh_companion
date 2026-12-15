@@ -737,28 +737,10 @@ function InitiativeBox({ campaign, battle }: Props) {
         <p className="text-sm text-amber-200">{e!.name}: la tirada de iniciativa no lleva modificadores.</p>
       )}
       {battle.initiative?.seized && (
-        <div className="space-y-1">
-          <p className="text-sm">
-            Cada tripulante puede mover o disparar antes de la ronda 1 (los disparos solo impactan con 6
-            natural). Marca quién lo hizo:
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {battle.crew.map((c) => {
-              const on = battle.initiative!.acted.includes(c.id)
-              return (
-                <button
-                  key={c.id}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => act({ type: 'initiativeActed', id: c.id, acted: !on })}
-                  className={`chip ${on ? 'border-emerald-500 bg-emerald-900/50' : 'border-slate-700'}`}
-                >
-                  {c.name}
-                </button>
-              )
-            })}
-          </div>
-        </div>
+        <p className="text-sm text-emerald-200">
+          Tomasteis la iniciativa: al empezar la batalla habrá una fase de Iniciativa antes de la ronda 1, en
+          la que cada tripulante puede mover o disparar (los disparos solo impactan con 6 natural).
+        </p>
       )}
       {battle.initiative && !battle.initiative.seized && (
         <p className="text-sm text-slate-400">No tomasteis la iniciativa.</p>

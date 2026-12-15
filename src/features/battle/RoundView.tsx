@@ -8,11 +8,13 @@ import {
   automaticEnd,
   END_LABELS,
   feralWarning,
+  nextPhase,
   onTable,
   pendingIn,
   phaseName,
   PHASES,
   type Battle,
+  type BattlePhase,
   type Combatant,
 } from '../../engine/battle'
 import { hasItem } from '../../engine/checks'
@@ -40,6 +42,7 @@ export function RoundView({ campaign, battle }: Props) {
       <div className="min-w-0 space-y-4">
         <RoundBar battle={battle} />
         <EndBanner battle={battle} />
+        {battle.phase === 'initiative' && <InitiativePhase battle={battle} />}
         {battle.phase === 'reaction' && <ReactionAssign campaign={campaign} battle={battle} />}
         {(battle.phase === 'quick' || battle.phase === 'enemy' || battle.phase === 'slow') && (
           <PhaseList battle={battle} />
@@ -64,9 +67,10 @@ function RoundBar({ battle }: { battle: Battle }) {
       ? pendingIn(battle, battle.phase)
       : []
   const next =
-    battle.phase === 'end'
-      ? `Ronda ${battle.round + 1} →`
-      : `${phaseName(PHASES[PHASES.indexOf(battle.phase) + 1]!)} →`
+    battle.phase === 'end' ? `Ronda ${battle.round + 1} →` : `${phaseName(nextPhase(battle.phase))} →`
+  // La fase de Iniciativa solo aparece antes de la ronda 1, si se tomó (p.112).
+  const phases: readonly BattlePhase[] =
+    battle.round === 1 && battle.initiative?.seized ? ['initiative', ...PHASES] : PHASES
   const advance = () => {
     if (
       pending.length &&
@@ -81,9 +85,11 @@ function RoundBar({ battle }: { battle: Battle }) {
       className="sticky top-0 z-10 flex flex-wrap items-center gap-3 rounded-xl border border-sky-900 bg-slate-950/95 p-3"
     >
       <div>
-        <p className="text-2xl font-semibold">Ronda {battle.round}</p>
+        <p className="text-2xl font-semibold">
+          {battle.phase === 'initiative' ? 'Antes de la ronda 1' : `Ronda ${battle.round}`}
+        </p>
         <ol className="flex flex-wrap gap-1 text-xs" aria-label="Fases">
-          {PHASES.map((p) => (
+          {phases.map((p) => (
             <li
               key={p}
               aria-current={p === battle.phase ? 'step' : undefined}
@@ -152,6 +158,42 @@ function EndBanner({ battle }: { battle: Battle }) {
         </>
       )}
     </div>
+  )
+}
+
+/**
+ * Iniciativa tomada (p.112): antes de la ronda 1 cada tripulante puede mover o disparar; los
+ * disparos solo impactan con un 6 natural. Marcar a quién lo hizo es opcional.
+ */
+function InitiativePhase({ battle }: { battle: Battle }) {
+  const act = useBattleAct(battle.id)
+  const acted = battle.initiative?.acted ?? []
+  return (
+    <Box title="Iniciativa" aside={<span className="text-xs text-slate-500">p.112</span>}>
+      <p className="text-sm text-slate-300">
+        Habéis tomado la iniciativa: antes de la ronda 1, cada tripulante puede mover o disparar. Los disparos
+        solo impactan con un 6 natural. Marca quién lo hizo:
+      </p>
+      <ul className="space-y-1">
+        {onTable(battle.crew).map((c) => {
+          const on = acted.includes(c.id)
+          return (
+            <li key={c.id} className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                aria-pressed={on}
+                onClick={() => act({ type: 'initiativeActed', id: c.id, acted: !on })}
+                className={`btn min-w-48 justify-start border ${on ? 'border-emerald-600 bg-emerald-900/40' : 'border-sky-700 bg-sky-950/40'}`}
+              >
+                {on ? '✓ ' : ''}
+                {c.name}
+              </button>
+              <span className="text-xs text-slate-400">{c.profile.weapons.join(', ')}</span>
+            </li>
+          )
+        })}
+      </ul>
+    </Box>
   )
 }
 

@@ -392,7 +392,7 @@ interface Battle {
   edge?: number // borde de entrada sorteado (1-4)
   initiative?: { seized: boolean; acted: string[] }
   round: number
-  phase: 'reaction' | 'quick' | 'enemy' | 'slow' | 'end'
+  phase: 'initiative' | 'reaction' | 'quick' | 'enemy' | 'slow' | 'end' // 'initiative': solo antes de la ronda 1
   casualtiesThisRound: number
   extraMoraleDice: number // Enemy Boss abatido
   stubbornUsed: boolean
@@ -720,7 +720,7 @@ v2 hace que la app **conozca la campaña** (tripulación, nave, dinero, Rivales,
 
 v3 lleva la **contabilidad de la batalla**: generar el escenario, ordenar cada ronda, contar bajas y moral, y pasar el resultado a la post-batalla. Las tiradas de disparo y cuerpo a cuerpo siguen en la mesa; la app solo ayuda a calcular si se pide.
 
-Ciclo de la ronda: Reacción → Acciones rápidas → Enemigo → Acciones lentas → Fase final (moral, eventos, fin de batalla). La ronda avanza fase a fase con un botón grande; la app sabe quién actúa en cada fase y qué toca al final de la ronda.
+Si se tomó la iniciativa, la batalla abre con una fase de Iniciativa antes de la ronda 1 (cada tripulante puede mover o disparar; se registra quién lo hizo). Ciclo de la ronda: Reacción → Acciones rápidas → Enemigo → Acciones lentas → Fase final (moral, eventos, fin de batalla). La ronda avanza fase a fase con un botón grande; la app sabe quién actúa en cada fase y qué toca al final de la ronda.
 
 ### 10.1 Requisitos funcionales
 
