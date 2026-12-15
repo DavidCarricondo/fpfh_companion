@@ -5,6 +5,7 @@ import {
   acceptOps,
   addContactOps,
   closeJobOps,
+  jobPartOp,
   jobRollModifier,
   jobThreshold,
   newOffer,
@@ -119,6 +120,31 @@ describe('trabajos de Patrón (docs/PATRON-JOBS.md)', () => {
     const r = runOps(s, closeJobOps(s, 'a', true, 3))
     expect(r.next.patrons[0]!.benefit).toBe('Health Insurance')
     expect(r.lines[1]).toBe('Patrón Corporation: Benefit Health Insurance')
+  })
+
+  it('el Benefit queda fijado en el contacto aunque el trabajo falle, sin pisar el que ya tenía', () => {
+    const s = sheet({
+      patrons: [contact('p')],
+      jobs: [offer('a', { status: 'accepted', patronId: 'p', benefits: 'Persistent' })],
+    })
+    const r = runOps(s, closeJobOps(s, 'a', false, 3)).next
+    expect(r.patrons[0]).toMatchObject({ benefit: 'Persistent', persistent: true })
+    const had = sheet({
+      patrons: [contact('p', { benefit: 'Connections' })],
+      jobs: [offer('a', { status: 'accepted', patronId: 'p', benefits: 'Company Store' })],
+    })
+    expect(runOps(had, closeJobOps(had, 'a', true, 3)).next.patrons[0]!.benefit).toBe('Connections')
+  })
+
+  it('al tirar el Benefit de la primera oferta de un contacto, se guarda ya en el contacto', () => {
+    const s = sheet({ patrons: [contact('p')], jobs: [offer('a', { patronId: 'p', rolled: ['patron'] })] })
+    const { ops } = jobPartOp(s.jobs[0]!, 'benefits', 'Health Insurance', 3, s)
+    const r = runOps(s, ops!).next
+    expect(r.jobs[0]).toMatchObject({ benefits: 'Health Insurance', rolled: ['patron', 'benefits'] })
+    expect(r.patrons[0]!.benefit).toBe('Health Insurance')
+    // Un Patrón nuevo (aún no contacto) no toca los contactos.
+    const n = sheet({ patrons: [contact('p')], jobs: [offer('b')] })
+    expect(jobPartOp(n.jobs[0]!, 'benefits', 'Connections', 3, n).ops).toHaveLength(1)
   })
 
   it('fallo con Vengeful: el Patrón se convierte en Rival (y deja de ser contacto)', () => {

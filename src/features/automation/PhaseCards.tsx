@@ -17,7 +17,7 @@ import {
   UNDETERMINED,
 } from '../../engine/campaign'
 import { JOB_STATUS_LABELS, pinWorldlessOps, travelJobOps } from '../../engine/jobs'
-import { JobSummary } from './JobPanels'
+import { JobSummary } from './JobTerms'
 import { LICENCE_LABELS } from '../../engine/sheet'
 import { MAX_PER_TASK, TASKS, type TaskId } from '../../engine/checks'
 import type { SheetOp } from '../../engine/sheet'

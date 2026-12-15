@@ -383,6 +383,7 @@ interface Battle {
   notableSight?: string
   objective?: string
   rivalAttack?: string
+  rivalId?: string // Rival de la misión de Rival (para su ficha en Contactos)
   questFinale: boolean
   enemy?: EnemyType // fila de la subtabla: IA, Panic, Numbers, perfil, armas, reglas
   forcePlan: { count?: number; weapon?: string; specialistWeapon?: string; uniques: string[] }

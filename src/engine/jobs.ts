@@ -124,9 +124,41 @@ export function jobPartOp(
         ops: [{ op: 'updateJob', id: job.id, patch: { deadlineTurn: d ?? undefined, rolled } }],
       }
     }
+    case 'benefits':
+      return {
+        ops: [
+          { op: 'updateJob', id: job.id, patch: { benefits: result, rolled } },
+          ...fixBenefitOps(sheet, job, result),
+        ],
+      }
     default:
       return { ops: [{ op: 'updateJob', id: job.id, patch: { [part]: result, rolled } }] }
   }
+}
+
+/**
+ * El Benefit de un Patrón se fija con su primera oferta y se repite en las siguientes, se cumplan
+ * o no (p.83 y decisión del usuario): si la oferta es de un contacto que aún no tenía Benefit, se
+ * guarda en él (y Persistent lo marca como tal).
+ */
+export function fixBenefitOps(
+  sheet: Pick<CampaignSheet, 'patrons'> | undefined,
+  job: Pick<JobOffer, 'patronId'>,
+  benefit: string | undefined,
+): SheetOp[] {
+  if (!benefit || !job.patronId) return []
+  const contact = sheet?.patrons.find((p) => p.id === job.patronId)
+  if (!contact || contact.benefit) return []
+  return [
+    {
+      op: 'updatePatron',
+      id: contact.id,
+      patch: {
+        benefit,
+        ...(benefit.trim().toLowerCase() === 'persistent' && !contact.persistent ? { persistent: true } : {}),
+      },
+    },
+  ]
 }
 
 /** La tirada de una categoría no alcanzó el umbral: queda generada, sin nada. */
@@ -194,7 +226,7 @@ export const rejectOps = (jobId: string): SheetOp[] => [
 
 /**
  * Cierra el trabajo tras su batalla: se intentó (Danger Pay al fallar, §3.3) y queda cumplido o
- * fallido. Si era de un contacto, guarda su Benefit si aún no lo tenía (p.83).
+ * fallido. Si era de un contacto, guarda su Benefit si aún no lo tenía, se cumpla o no (p.83).
  */
 export function closeJobOps(sheet: CampaignSheet, jobId: string, success: boolean, turn: number): SheetOp[] {
   const job = sheet.jobs.find((j) => j.id === jobId)
@@ -206,16 +238,7 @@ export function closeJobOps(sheet: CampaignSheet, jobId: string, success: boolea
       patch: { status: success ? 'done' : 'failed', attempted: true, resolvedTurn: turn },
     },
   ]
-  const contact = job.patronId ? sheet.patrons.find((p) => p.id === job.patronId) : undefined
-  if (success && contact && job.benefits && !contact.benefit)
-    ops.push({
-      op: 'updatePatron',
-      id: contact.id,
-      patch: {
-        benefit: job.benefits,
-        ...(jobHas(job, 'Persistent') && !contact.persistent ? { persistent: true } : {}),
-      },
-    })
+  ops.push(...fixBenefitOps(sheet, job, job.benefits))
   return ops
 }
 

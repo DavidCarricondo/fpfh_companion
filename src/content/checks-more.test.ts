@@ -149,6 +149,28 @@ describe('más checks', () => {
     expect(run('rival-status', sheet(), 2).outcome).toMatchObject({ success: true, label: 'Os dejan en paz' })
   })
 
+  it('rival-status con Hot Job: un 1-2 crea un Rival (marcado si el trabajo lo tiene)', () => {
+    const s = sheet({
+      jobs: [
+        {
+          id: 'j',
+          patronType: 'Corporation',
+          worldId: 'w',
+          offeredTurn: 1,
+          dangerPay: 1,
+          status: 'accepted',
+          hazards: 'Hot Job',
+        },
+      ],
+    })
+    const flags = { 'patron-job': true }
+    const r = run('rival-status', s, 2, {}, { flags })
+    expect(r.threshold).toBe('1-2 = nuevo Rival')
+    expect(r.outcome!.ops![0]).toMatchObject({ op: 'addRival' })
+    expect(run('rival-status', s, 3, {}, { flags }).outcome!.success).toBe(true)
+    expect(run('rival-status', sheet(), 2).outcome!.success).toBe(true)
+  })
+
   it('quest-progress e invasion: resultados bajos', () => {
     expect(run('quest-progress', sheet(), 3).missing).toEqual(['No hay una Quest activa'])
     const q = sheet({ quest: { active: true, questRumors: 0, finaleNext: false, offWorld: false } })

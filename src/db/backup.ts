@@ -245,6 +245,7 @@ export const battleSchema = z.object({
   notableSight: z.string().optional(),
   objective: z.string().optional(),
   rivalAttack: z.string().optional(),
+  rivalId: z.string().optional(),
   questFinale: z.boolean(),
   enemy: enemyType.optional(),
   forcePlan: z.object({

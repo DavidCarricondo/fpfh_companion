@@ -166,6 +166,41 @@ describe('asistente de batalla (v3)', () => {
     expect(await screen.findByText('Ronda 1')).toBeInTheDocument()
   })
 
+  it('misión de Patrón con los términos del trabajo a la vista; misión de Rival con su Rival', async () => {
+    st().applySheet({
+      campaignId: id,
+      ops: [
+        {
+          op: 'addJob',
+          job: {
+            id: 'j',
+            patronType: 'Corporation',
+            worldId: '',
+            offeredTurn: 1,
+            dangerPay: 1,
+            status: 'accepted',
+            hazards: 'Dangerous Job',
+          },
+        },
+        {
+          op: 'addRival',
+          rival: { id: 'r', name: 'Los Grises', enemyType: 'Gangers', worldId: '', tracked: false },
+        },
+      ],
+    })
+    const bid = st().startBattle({ campaignId: id, turn: 1, kind: 'patron' })
+    const { user } = open()
+    const job = await screen.findByRole('region', { name: 'Trabajo de Patrón' })
+    expect(within(job).getByText('Hazards: Dangerous Job')).toBeInTheDocument()
+    expect(within(job).getByText('Increase enemy force numbers by +1.')).toBeInTheDocument()
+
+    await user.click(panel('1. Misión').getByRole('radio', { name: 'Rival' }))
+    expect(screen.queryByRole('region', { name: 'Trabajo de Patrón' })).not.toBeInTheDocument()
+    await user.selectOptions(screen.getByLabelText('Rival de la misión'), 'r')
+    expect(st().battles[bid]!.rivalId).toBe('r')
+    expect(screen.getByRole('button', { name: 'Gangers (Rival conocido)' })).toBeInTheDocument()
+  })
+
   it('ronda: Reacción, activación, baja con autor, moral, final y post-batalla planteada', async () => {
     const bid = st().startBattle({ campaignId: id, turn: 1, kind: 'opportunity' })
     const act = (a: Parameters<ReturnType<typeof st>['battleAction']>[1]) => st().battleAction(bid, a)

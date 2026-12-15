@@ -17,6 +17,7 @@ import {
 import { battleXp } from '../../engine/checks'
 import { useAppStore } from '../../store/campaign'
 import type { Campaign } from '../../store/types'
+import { BattleJob } from './BattleJob'
 import { Box } from './common'
 import { useBattleAct } from './hooks'
 
@@ -29,6 +30,7 @@ export function CloseView({ campaign, battle }: { campaign: Campaign; battle: Ba
   const summary = summarize(battle, result)
   return (
     <div className="mx-auto w-full max-w-3xl space-y-4">
+      <BattleJob campaign={campaign} battle={battle} />
       <Box title="Fin de la batalla">
         <p>{battle.ended ? END_LABELS[battle.ended] : ''}</p>
         <div className="space-y-1">

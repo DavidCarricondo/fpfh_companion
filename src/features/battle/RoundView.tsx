@@ -24,6 +24,7 @@ import type { Campaign } from '../../store/types'
 import { Box, D6Pool, UndoLast } from './common'
 import { useBattleAct, usePool } from './hooks'
 import { AiCard } from './DeploymentGuide'
+import { BattleJob } from './BattleJob'
 import { carriedItems, profileLine, STATUS_TEXT } from './format'
 import { EndPhasePanel } from './EndPhasePanel'
 import { Loadout } from './Loadout'
@@ -52,6 +53,7 @@ export function RoundView({ campaign, battle }: Props) {
       </div>
       <aside className="space-y-4">
         <ScenarioCard battle={battle} />
+        <BattleJob campaign={campaign} battle={battle} />
         <StarsOfStory campaign={campaign} battle={battle} />
         <HitCalculator battle={battle} />
       </aside>

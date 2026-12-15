@@ -136,6 +136,8 @@ export interface Battle {
   notableSight?: string
   objective?: string
   rivalAttack?: string
+  /** Rival contra el que se lucha (misión de Rival), para su ficha en Contactos. */
+  rivalId?: string
   /** Misión final de una Quest: siempre Fight Off, +1 enemigo (p.88). */
   questFinale: boolean
   enemy?: EnemyType
@@ -266,6 +268,7 @@ export type ScenarioPatch = Partial<
     | 'notableSight'
     | 'objective'
     | 'rivalAttack'
+    | 'rivalId'
     | 'questFinale'
     | 'panicMod'
     | 'edge'

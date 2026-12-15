@@ -28,7 +28,7 @@ import {
   uniqueFromRow,
   weaponTableId,
 } from '../../engine/battleSetup'
-import { rosterOf } from '../../engine/campaign'
+import { rosterOf, type Rival } from '../../engine/campaign'
 import type { TableDef } from '../../engine/types'
 import { ulid } from '../../lib/ulid'
 import { useAppStore } from '../../store/campaign'
@@ -36,6 +36,7 @@ import type { Campaign } from '../../store/types'
 import { CheckPanel } from '../checks/CheckPanel'
 import { useTurnFlags } from '../checklist/useTurnFlags'
 import { TablePanel, type ConfirmedRoll, type TableContext } from '../tables/TablePanel'
+import { BattleJob } from './BattleJob'
 import { Box } from './common'
 import { encounterColumn, MISSION_LABELS, scenarioColumn, stepById, useBattleAct } from './hooks'
 import { DeploymentGuide } from './DeploymentGuide'
@@ -69,7 +70,8 @@ export function SetupView({ campaign, battle }: Props) {
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-4">
-      <MissionBox battle={battle} scenario={scenario} context={context} />
+      <MissionBox campaign={campaign} battle={battle} scenario={scenario} context={context} />
+      <BattleJob campaign={campaign} battle={battle} />
 
       {!invasion && (
         <Box title="2. Escenario">
@@ -195,10 +197,12 @@ function RollSlot({
 }
 
 function MissionBox({
+  campaign,
   battle,
   scenario,
   context,
 }: {
+  campaign: Campaign
   battle: Battle
   scenario(patch: ScenarioPatch, text?: string): void
   context(stepId: string): TableContext
@@ -243,6 +247,27 @@ function MissionBox({
       )}
       {battle.kind === 'rival' && (
         <>
+          <label className="flex flex-wrap items-center gap-2 text-sm">
+            Rival
+            <select
+              aria-label="Rival de la misión"
+              className="field"
+              value={battle.rivalId ?? ''}
+              onChange={(e) => {
+                const r = campaign.rivals.find((x) => x.id === e.target.value)
+                scenario({ rivalId: r?.id }, r ? `Rival: ${rivalLabel(r)}` : 'Rival sin elegir')
+              }}
+            >
+              <option value="">
+                {campaign.rivals.length ? 'Elegir Rival…' : 'No hay Rivales en la hoja'}
+              </option>
+              {campaign.rivals.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {rivalLabel(r)}
+                </option>
+              ))}
+            </select>
+          </label>
           <Picked label="Ataque del Rival" tableId="rival-attack-type" value={battle.rivalAttack} />
           <RollSlot
             done={!!battle.rivalAttack}
@@ -258,6 +283,8 @@ function MissionBox({
     </Box>
   )
 }
+
+const rivalLabel = (r: Rival) => (r.name ? `${r.name} (${r.enemyType})` : r.enemyType)
 
 /** Elegir el enemigo a mano (Rival, Invasion o cuando ya se sabe). */
 function EnemyPicker({ onPick, preferred }: { onPick(e: EnemyType): void; preferred?: string }) {
@@ -321,7 +348,10 @@ function EnemyBox({ campaign, battle, context }: Props & { context(stepId: strin
   const [manual, setManual] = useState(known)
   const pick = (enemy: EnemyType) => act({ type: 'enemyType', enemy })
   const e = battle.enemy
-  const rival = battle.kind === 'rival' ? campaign.rivals[0]?.enemyType : undefined
+  const rival =
+    battle.kind === 'rival'
+      ? (campaign.rivals.find((r) => r.id === battle.rivalId) ?? campaign.rivals[0])?.enemyType
+      : undefined
   return (
     <Box title="3. Enemigo">
       {e && <EnemyTypeSummary battle={battle} />}

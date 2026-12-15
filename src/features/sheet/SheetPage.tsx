@@ -3,6 +3,7 @@
  */
 import * as Tabs from '@radix-ui/react-tabs'
 import { useState } from 'react'
+import { useAppStore } from '../../store/campaign'
 import type { Campaign } from '../../store/types'
 import { CrewTab } from './CrewTab'
 import { ExportSheetDialog } from './ExportSheetDialog'
@@ -28,6 +29,7 @@ export function SheetView({ campaign, initialTab }: { campaign: Campaign; initia
     applyRaw(ops)
   }
   const props = { sheet: campaign, apply }
+  const battles = useAppStore((s) => s.battles)
   return (
     <div className="space-y-4">
       <Card title="Recursos" actions={<ExportSheetDialog campaign={campaign} />}>
@@ -80,7 +82,13 @@ export function SheetView({ campaign, initialTab }: { campaign: Campaign; initia
           <StashTab {...props} />
         </Tabs.Content>
         <Tabs.Content value="contacts">
-          <ContactsTab {...props} />
+          <ContactsTab
+            {...props}
+            campaignId={campaign.id}
+            battles={Object.values(battles)
+              .filter((b) => b.campaignId === campaign.id)
+              .sort((a, b) => b.turn - a.turn || (a.id < b.id ? 1 : -1))}
+          />
         </Tabs.Content>
         <Tabs.Content value="worlds">
           <WorldsTab {...props} />
