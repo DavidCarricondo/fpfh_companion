@@ -37,7 +37,11 @@ describe('hoja de campaña', () => {
     const c = st().campaigns[id]!.crew[0]!
     expect(c).toMatchObject({ name: 'Twitch', species: "K'Erin", type: 'primary-alien' })
     expect(c.stats).toMatchObject({ reactions: 1, speed: 4, toughness: 4 })
-    expect(st().log.at(-1)).toMatchObject({ kind: 'state-change', text: "Nuevo tripulante: Twitch (K'Erin)" })
+    expect(st().log.at(-1)).toMatchObject({
+      kind: 'state-change',
+      manual: true,
+      text: "Nuevo tripulante: Twitch (K'Erin)",
+    })
 
     // Objeto con perfil de referencia.
     await user.type(screen.getByLabelText('Nombre del objeto', { selector: 'input' }), 'Hand gun')
@@ -48,6 +52,45 @@ describe('hoja de campaña', () => {
     // Deshacer desde el aviso.
     await user.click(screen.getByRole('button', { name: 'Deshacer' }))
     expect(st().campaigns[id]!.crew[0]!.equipment).toEqual([])
+  })
+
+  it('editar a mano un Patrón y un Rival: entradas concretas en el diario, en el grupo «Hoja»', async () => {
+    const user = userEvent.setup()
+    const id = st().createCampaign({
+      name: 'Nova Rest',
+      settings: {
+        crewSize: 6,
+        difficulty: 'normal',
+        storyTrack: false,
+        battleEvents: false,
+        automation: true,
+      },
+    })
+    st().applySheet({
+      campaignId: id,
+      ops: [
+        { op: 'addPatron', patron: { id: 'p', type: 'Corporation', worldId: '', persistent: false } },
+        { op: 'addRival', rival: { id: 'r', name: '', enemyType: 'Gangers', worldId: '', tracked: false } },
+      ],
+    })
+    const router = createMemoryRouter(routes, { initialEntries: [`/c/${id}/sheet?tab=contacts`] })
+    render(<RouterProvider router={router} />)
+    await user.type(await screen.findByLabelText('Nombre del Patrón'), 'Mr X{Enter}')
+    await user.type(screen.getByLabelText('Nombre del Rival'), 'Grises{Enter}')
+    await user.click(screen.getByRole('switch', { name: 'Persistent' }))
+    expect(
+      st()
+        .log.slice(-3)
+        .map((e) => [e.text, e.manual]),
+    ).toEqual([
+      ['Patrón Corporation: nombre — → Mr X', true],
+      ['Rival Gangers: nombre — → Grises', true],
+      ['Patrón Mr X: Persistent', true],
+    ])
+
+    await router.navigate(`/c/${id}/log`)
+    const group = within(await screen.findByRole('region', { name: 'Turno 1 · Hoja' }))
+    expect(group.getByText('Rival Gangers: nombre — → Grises')).toBeInTheDocument()
   })
 
   it('recursos: un cambio = una entrada; la barra superior los muestra', async () => {

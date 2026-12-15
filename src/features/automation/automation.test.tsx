@@ -326,6 +326,95 @@ describe('automatismos del turno (v2)', () => {
     ])
   }, 20_000)
 
+  it('cobro de un trabajo: términos a la vista, Danger Pay y el Benefit que se cobra', async () => {
+    st().applySheet({
+      campaignId: id,
+      ops: [
+        {
+          op: 'addJob',
+          job: {
+            id: 'j',
+            patronId: 'p',
+            patronType: 'Corporation',
+            worldId: '',
+            offeredTurn: 1,
+            dangerPay: 2,
+            status: 'accepted',
+            benefits: 'Connections',
+            hazards: 'Hot Job',
+            conditions: 'Demanding',
+          },
+        },
+      ],
+    })
+    for (const flag of ['patron-job', 'battle-won'])
+      st().setFlag({ campaignId: id, turn: 1, flag, label: flag, value: true })
+    const user = userEvent.setup()
+    render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: [`/c/${id}/turn`] })} />)
+    await user.click(await screen.findByRole('tab', { name: /Post-batalla/ }))
+    await user.click(screen.getByRole('button', { name: /4\. Cobrar/ }))
+    const card = panel('Trabajo que se cobra')
+    expect(card.getByText('Hazards: Hot Job')).toBeInTheDocument()
+    expect(card.getByText(/earn an enemy on 1-2/)).toBeInTheDocument()
+    expect(card.getByText('Danger Pay is only upon success.')).toBeInTheDocument()
+    const paid = panel('Qué se cobra del trabajo')
+    expect(paid.getByText(/va sumado en la tirada de Get Paid/)).toBeInTheDocument()
+    expect(panel('Get Paid').getByRole('button', { name: 'Tirar por mí' })).toBeInTheDocument()
+    await user.click(paid.getByRole('button', { name: 'Connections: +1 Rumor' }))
+    expect(st().campaigns[id]!.rumors).toBe(1)
+    expect(paid.getByRole('button', { name: '✓ Rumor anotado' })).toBeDisabled()
+
+    // Rivales: Hot Job ya marcado en la tirada.
+    await user.click(screen.getByRole('button', { name: /1\. Rivales/ }))
+    expect(screen.getByRole('checkbox', { name: 'Hot Job: se vuelven Rivales con 1-2' })).toBeChecked()
+  })
+
+  it('Contactos: trabajos de cada Patrón, batallas de cada Rival y misiones de oportunidad', async () => {
+    st().applySheet({
+      campaignId: id,
+      ops: [
+        {
+          op: 'addRival',
+          rival: { id: 'r', name: 'Los Grises', enemyType: 'Gangers', worldId: '', tracked: false },
+        },
+        {
+          op: 'addJob',
+          job: {
+            id: 'j',
+            patronId: 'p',
+            patronType: 'Corporation',
+            worldId: '',
+            offeredTurn: 1,
+            dangerPay: 2,
+            status: 'failed',
+            resolvedTurn: 1,
+            benefits: 'Health Insurance',
+          },
+        },
+      ],
+    })
+    const rb = st().startBattle({ campaignId: id, turn: 1, kind: 'rival' })
+    st().battleAction(rb, { type: 'scenario', patch: { rivalId: 'r', objective: 'Fight Off' } })
+    const ob = st().startBattle({ campaignId: id, turn: 1, kind: 'opportunity' })
+    st().battleAction(ob, { type: 'scenario', patch: { objective: 'Acquire' } })
+    const user = userEvent.setup()
+    render(
+      <RouterProvider
+        router={createMemoryRouter(routes, { initialEntries: [`/c/${id}/sheet?tab=contacts`] })}
+      />,
+    )
+    await user.click(await screen.findByText('Trabajos de Corporation (1)'))
+    const jobs = within(screen.getByRole('list', { name: 'Trabajos de Corporation' }))
+    expect(jobs.getByText(/Turno 1 · Fallido/)).toBeInTheDocument()
+    expect(jobs.getByText('Benefits: Health Insurance')).toBeInTheDocument()
+    await user.click(screen.getByText('Batallas contra Los Grises (1)'))
+    expect(
+      within(screen.getByRole('list', { name: 'Batallas contra Los Grises' })).getByText(/Fight Off/),
+    ).toBeInTheDocument()
+    const opp = within(screen.getByRole('list', { name: 'Misiones de oportunidad' }))
+    expect(opp.getByText(/Turno 1 · Acquire/)).toBeInTheDocument()
+  })
+
   it('un check con efecto en la hoja se deshace desde el aviso', async () => {
     st().applySheet({ campaignId: id, ops: [{ op: 'setCounter', counter: 'rumors', value: 2 }] })
     const user = await openWorld()

@@ -1,8 +1,11 @@
 /**
- * Pestañas Contactos (Rivales y Patrones por mundo) y Mundos (F2.1).
+ * Pestañas Contactos (Rivales y Patrones por mundo, con sus batallas y trabajos; ofertas y
+ * misiones de oportunidad) y Mundos (F2.1).
  */
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
+import { Link } from 'react-router'
 import { getTable } from '../../content'
+import type { Battle } from '../../engine/battle'
 import {
   isOpenJob,
   jobName,
@@ -16,6 +19,9 @@ import {
 import { jobDeadline, JOB_STATUS_LABELS } from '../../engine/jobs'
 import { LICENCE_LABELS, type SheetOp } from '../../engine/sheet'
 import { ulid } from '../../lib/ulid'
+import { JobSummary } from '../automation/JobTerms'
+import { termDetail } from '../automation/jobText'
+import { BattleLine } from '../battle/BattleRecord'
 import { Card, ChipsField, NumberField, Row, TextField, Toggle } from './fields'
 
 interface TabProps {
@@ -51,10 +57,43 @@ function WorldSelect({
   )
 }
 
-export function ContactsTab({ sheet, apply }: TabProps) {
+/** `battles`: las de la campaña, de la más reciente a la más antigua. */
+type ContactsProps = TabProps & { campaignId: string; battles: readonly Battle[] }
+
+/** Historial plegable dentro de una ficha (batallas de un Rival, trabajos de un Patrón). */
+function History({ label, count, children }: { label: string; count: number; children: ReactNode }) {
+  if (count === 0) return null
+  return (
+    <details className="text-sm">
+      <summary className="cursor-pointer text-slate-300">
+        {label} ({count})
+      </summary>
+      <ul className="mt-1 space-y-2 border-l border-slate-700 pl-3" aria-label={label}>
+        {children}
+      </ul>
+    </details>
+  )
+}
+
+/** Un trabajo en el historial: turno, Patrón, estado y todos sus términos. */
+function JobEntry({ job: j, turn, withName }: { job: JobOffer; turn: number; withName?: boolean }) {
+  return (
+    <li className="space-y-0.5">
+      <div>
+        Turno {j.offeredTurn}
+        {withName && ` · ${jobName(j)}`} · {JOB_STATUS_LABELS[j.status]}
+        {j.resolvedTurn !== undefined && j.resolvedTurn !== j.offeredTurn && ` (turno ${j.resolvedTurn})`}
+      </div>
+      <JobSummary job={j} turn={turn} details />
+    </li>
+  )
+}
+
+export function ContactsTab({ sheet, apply, campaignId, battles }: ContactsProps) {
   const [rivalType, setRivalType] = useState('')
   const [patronType, setPatronType] = useState('')
   const world = sheet.currentWorldId ?? ''
+  const toBattles = `/c/${campaignId}/battles`
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <Card title={`Rivales (${sheet.rivals.length})`}>
@@ -103,6 +142,19 @@ export function ContactsTab({ sheet, apply }: TabProps) {
                   onChange={(tracked) => apply([{ op: 'updateRival', id: r.id, patch: { tracked } }])}
                 />
               </div>
+              {r.notes && <p className="text-sm text-slate-400">{r.notes}</p>}
+              <History
+                label={`Batallas contra ${r.name || r.enemyType}`}
+                count={battles.filter((b) => b.rivalId === r.id).length}
+              >
+                {battles
+                  .filter((b) => b.rivalId === r.id)
+                  .map((b) => (
+                    <li key={b.id}>
+                      <BattleLine battle={b} />
+                    </li>
+                  ))}
+              </History>
             </li>
           ))}
         </ul>
@@ -137,6 +189,9 @@ export function ContactsTab({ sheet, apply }: TabProps) {
             Añadir
           </button>
         </form>
+        <p className="text-xs text-slate-400">
+          Las batallas cuentan para un Rival si se elige en la preparación de la misión de Rival.
+        </p>
       </Card>
 
       <Card title={`Patrones (${sheet.patrons.length})`}>
@@ -180,7 +235,35 @@ export function ContactsTab({ sheet, apply }: TabProps) {
       </Card>
 
       <OffersCard sheet={sheet} apply={apply} />
+
+      <OpportunityCard battles={battles} toBattles={toBattles} />
     </div>
+  )
+}
+
+/** Misiones de oportunidad: no tienen Patrón ni términos, solo su batalla. */
+function OpportunityCard({ battles, toBattles }: { battles: readonly Battle[]; toBattles: string }) {
+  const list = battles.filter((b) => b.kind === 'opportunity')
+  return (
+    <Card title={`Misiones de oportunidad (${list.length})`}>
+      {list.length === 0 ? (
+        <p className="text-sm text-slate-500">Sin misiones de oportunidad registradas.</p>
+      ) : (
+        <ul className="space-y-1 text-sm" aria-label="Misiones de oportunidad">
+          {list.map((b) => (
+            <li key={b.id}>
+              <BattleLine battle={b} />
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="text-xs text-slate-400">
+        No tienen Danger Pay, Benefits ni Conditions: se cobra la paga normal.{' '}
+        <Link to={toBattles} className="text-sky-400 underline">
+          Ver el detalle en Batallas
+        </Link>
+      </p>
+    </Card>
   )
 }
 
@@ -234,6 +317,19 @@ function PatronItem({ sheet, patron: p, apply }: TabProps & { patron: Patron }) 
         onCommit={(benefit) => update({ benefit: benefit || undefined })}
         className="w-full text-sm"
       />
+      {p.benefit && termDetail('benefits', p.benefit) && (
+        <p className="text-xs text-slate-400">{termDetail('benefits', p.benefit)}</p>
+      )}
+      <History
+        label={`Trabajos de ${p.name || p.type}`}
+        count={sheet.jobs.filter((j) => j.patronId === p.id).length}
+      >
+        {sheet.jobs
+          .filter((j) => j.patronId === p.id)
+          .map((j) => (
+            <JobEntry key={j.id} job={j} turn={sheet.turn} />
+          ))}
+      </History>
     </li>
   )
 }
@@ -259,12 +355,9 @@ function OffersCard({ sheet, apply }: TabProps) {
             {showClosed ? '▾' : '▸'} Historial ({closed.length})
           </button>
           {showClosed && (
-            <ul className="space-y-1 text-sm text-slate-400" aria-label="Historial de ofertas">
+            <ul className="space-y-2 text-sm" aria-label="Historial de ofertas">
               {closed.map((j) => (
-                <li key={j.id}>
-                  Turno {j.offeredTurn} · {jobName(j)} · {JOB_STATUS_LABELS[j.status]}
-                  {j.dangerPay ? ` · Danger Pay ${j.dangerPay}` : ''}
-                </li>
+                <JobEntry key={j.id} job={j} turn={sheet.turn} withName />
               ))}
             </ul>
           )}

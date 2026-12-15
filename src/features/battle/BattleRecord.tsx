@@ -6,11 +6,13 @@ import { Link } from 'react-router'
 import { getTable } from '../../content'
 import { AI_NAMES, STAR_NAMES, type Battle, type Combatant } from '../../engine/battle'
 import { summarize } from '../../engine/battleSummary'
+import { jobName } from '../../engine/campaign'
 import { useAppStore } from '../../store/campaign'
 import type { Campaign } from '../../store/types'
+import { JobSummary } from '../automation/JobTerms'
 import { Box } from './common'
-import { EDGE_LABELS, STATUS_TEXT } from './format'
-import { battleStageText, MISSION_LABELS } from './hooks'
+import { EDGE_LABELS, jobOfBattle, resultText, STATUS_TEXT } from './format'
+import { MISSION_LABELS } from './hooks'
 import { SummaryList } from './SummaryView'
 
 /** Batallas de la campaña, de la más reciente a la más antigua. */
@@ -40,7 +42,13 @@ export function BattleRecord({ campaign }: { campaign: Campaign }) {
       <Totals battles={battles} />
       <ul className="space-y-2" aria-label="Batallas de la campaña">
         {battles.map((b) => (
-          <BattleItem key={b.id} battle={b} current={b.turn === campaign.turn} toTurn={toTurn} />
+          <BattleItem
+            key={b.id}
+            campaign={campaign}
+            battle={b}
+            current={b.turn === campaign.turn}
+            toTurn={toTurn}
+          />
         ))}
       </ul>
     </div>
@@ -70,13 +78,31 @@ function Totals({ battles }: { battles: Battle[] }) {
   )
 }
 
-function resultText(b: Battle): string {
-  if (b.stage !== 'done' || !b.result) return battleStageText(b)
-  const won = b.kind === 'rival' || b.kind === 'invasion' ? '' : b.result.won ? 'Ganada' : 'No ganada'
-  return [won, b.result.heldTheField ? 'Held the Field' : 'sin mantener el campo'].filter(Boolean).join(' · ')
+/** Una línea por batalla (para las fichas de Contactos): turno, enemigo, objetivo y resultado. */
+export function BattleLine({ battle: b }: { battle: Battle }) {
+  return (
+    <span>
+      {[`Turno ${b.turn}`, b.enemy?.name, b.questFinale ? 'Fight Off' : b.objective, b.rivalAttack]
+        .filter(Boolean)
+        .join(' · ')}
+      <span className="text-slate-400"> · {resultText(b)}</span>
+    </span>
+  )
 }
 
-function BattleItem({ battle: b, current, toTurn }: { battle: Battle; current: boolean; toTurn: string }) {
+function BattleItem({
+  campaign,
+  battle: b,
+  current,
+  toTurn,
+}: {
+  campaign: Campaign
+  battle: Battle
+  current: boolean
+  toTurn: string
+}) {
+  const rival = b.rivalId ? campaign.rivals.find((r) => r.id === b.rivalId) : undefined
+  const job = jobOfBattle(campaign, b)
   const title = [`Turno ${b.turn}`, MISSION_LABELS[b.kind], b.enemy?.name].filter(Boolean).join(' · ')
   return (
     <li className="rounded-xl border border-slate-800 bg-slate-900/40">
@@ -91,7 +117,17 @@ function BattleItem({ battle: b, current, toTurn }: { battle: Battle; current: b
               Seguir con la batalla en el turno →
             </Link>
           )}
-          <Scenario battle={b} />
+          <Scenario battle={b} {...(rival ? { rival: rival.name || rival.enemyType } : {})} />
+          {job && (
+            <section aria-label="Trabajo" className="space-y-1">
+              <h3 className="text-sm font-semibold tracking-wide text-orange-400 uppercase">
+                Trabajo de {jobName(job)}
+              </h3>
+              <div className="text-sm">
+                <JobSummary job={job} turn={b.turn} details />
+              </div>
+            </section>
+          )}
           {b.enemies.length > 0 && <Figures title="Enemigos" battle={b} list={b.enemies} />}
           {b.crew.length > 0 && <Figures title="Tripulación" battle={b} list={b.crew} />}
           {b.stage === 'done' && <SummaryList battle={b} summary={summarize(b)} />}
@@ -101,13 +137,14 @@ function BattleItem({ battle: b, current, toTurn }: { battle: Battle; current: b
   )
 }
 
-function Scenario({ battle: b }: { battle: Battle }) {
+function Scenario({ battle: b, rival }: { battle: Battle; rival?: string }) {
   const enemyTable = b.enemy ? getTable(b.enemy.tableId)?.name : undefined
   const panic = b.enemy ? (b.enemy.panic[1] === 0 ? '0' : b.enemy.panic.join('-')) : undefined
   const rows: [string, string | undefined][] = [
     ['Deployment Conditions', b.deployment],
     ['Notable Sight', b.notableSight],
     ['Objetivo', b.questFinale ? 'Fight Off (final de Quest)' : b.objective],
+    ['Rival', rival],
     ['Ataque del Rival', b.rivalAttack],
     [
       'Enemigo',

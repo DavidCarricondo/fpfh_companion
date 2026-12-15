@@ -244,6 +244,7 @@ interface LogEntry {
   text: string // línea legible: 'Injury Table (D100=48): Serious injury — Twitch, 1D3+1 turns'
   note?: string // texto libre del jugador
   patch?: StatePatch // (v2) cambio aplicado, para deshacer
+  manual?: boolean // edición a mano desde la Hoja: grupo «Hoja» en el diario y en la exportación
   undone?: boolean
 }
 ```
@@ -383,6 +384,7 @@ interface Battle {
   notableSight?: string
   objective?: string
   rivalAttack?: string
+  rivalId?: string // Rival de la misión de Rival (para su ficha en Contactos)
   questFinale: boolean
   enemy?: EnemyType // fila de la subtabla: IA, Panic, Numbers, perfil, armas, reglas
   forcePlan: { count?: number; weapon?: string; specialistWeapon?: string; uniques: string[] }
@@ -392,7 +394,7 @@ interface Battle {
   edge?: number // borde de entrada sorteado (1-4)
   initiative?: { seized: boolean; acted: string[] }
   round: number
-  phase: 'reaction' | 'quick' | 'enemy' | 'slow' | 'end'
+  phase: 'initiative' | 'reaction' | 'quick' | 'enemy' | 'slow' | 'end' // 'initiative': solo antes de la ronda 1
   casualtiesThisRound: number
   extraMoraleDice: number // Enemy Boss abatido
   stubbornUsed: boolean
@@ -633,7 +635,13 @@ _Exportado el {fecha} · Turno {n}_
 ### Post-batalla
 
 - Injury Table (D100=48) → Serious injury — Simon, 1D3+1 turnos
+
+### Cambios en la hoja
+
+- Rival Gangers: nombre — → Los Grises
 ```
+
+Las ediciones a mano de la Hoja (`manual: true`) van en su apartado «Cambios en la hoja», tras las fases; los efectos automáticos en la hoja (de pasos y tiradas) no salen en la crónica.
 
 ### 8.4 Criterios de aceptación de v1
 
@@ -720,7 +728,7 @@ v2 hace que la app **conozca la campaña** (tripulación, nave, dinero, Rivales,
 
 v3 lleva la **contabilidad de la batalla**: generar el escenario, ordenar cada ronda, contar bajas y moral, y pasar el resultado a la post-batalla. Las tiradas de disparo y cuerpo a cuerpo siguen en la mesa; la app solo ayuda a calcular si se pide.
 
-Ciclo de la ronda: Reacción → Acciones rápidas → Enemigo → Acciones lentas → Fase final (moral, eventos, fin de batalla). La ronda avanza fase a fase con un botón grande; la app sabe quién actúa en cada fase y qué toca al final de la ronda.
+Si se tomó la iniciativa, la batalla abre con una fase de Iniciativa antes de la ronda 1 (cada tripulante puede mover o disparar; se registra quién lo hizo). Ciclo de la ronda: Reacción → Acciones rápidas → Enemigo → Acciones lentas → Fase final (moral, eventos, fin de batalla). La ronda avanza fase a fase con un botón grande; la app sabe quién actúa en cada fase y qué toca al final de la ronda.
 
 ### 10.1 Requisitos funcionales
 

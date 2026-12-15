@@ -69,6 +69,8 @@ export interface ApplySheetInput {
   phase?: StepPhase
   stepId?: string
   note?: string
+  /** Edición a mano desde la Hoja: sale en el diario como «Hoja» y en la exportación. */
+  manual?: boolean
 }
 
 export interface ConfirmCheckInput {
@@ -465,6 +467,7 @@ export const useAppStore = create<AppStore>()(
           kind: 'state-change',
           text: input.text ?? lines.join(' · '),
           ...(input.note?.trim() ? { note: input.note.trim() } : {}),
+          ...(input.manual ? { manual: true } : {}),
           patch,
         })
         set((s) => {

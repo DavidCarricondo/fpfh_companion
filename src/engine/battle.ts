@@ -28,7 +28,11 @@ export const AI_NAMES: Readonly<Record<AiCode, string>> = {
 export const isAiCode = (v: unknown): v is AiCode => typeof v === 'string' && AI_CODES.includes(v as AiCode)
 
 /** Fases de la ronda (p.112): Reacción → Rápidas → Enemigo → Lentas → Fase final. */
-export type BattlePhase = 'reaction' | 'quick' | 'enemy' | 'slow' | 'end'
+/**
+ * 'initiative' solo existe antes de la ronda 1, si se tomó la iniciativa (p.112); no forma parte
+ * del ciclo de cada ronda.
+ */
+export type BattlePhase = 'initiative' | 'reaction' | 'quick' | 'enemy' | 'slow' | 'end'
 export const PHASES: readonly BattlePhase[] = ['reaction', 'quick', 'enemy', 'slow', 'end']
 
 export type Side = 'crew' | 'enemy'
@@ -132,6 +136,8 @@ export interface Battle {
   notableSight?: string
   objective?: string
   rivalAttack?: string
+  /** Rival contra el que se lucha (misión de Rival), para su ficha en Contactos. */
+  rivalId?: string
   /** Misión final de una Quest: siempre Fight Off, +1 enemigo (p.88). */
   questFinale: boolean
   enemy?: EnemyType
@@ -229,6 +235,8 @@ export function unassigned(crew: readonly Combatant[]): Combatant[] {
 /** Figuras que actúan en una fase (p.112-113). */
 export function actorsOf(b: Battle, phase: BattlePhase): Combatant[] {
   switch (phase) {
+    case 'initiative':
+      return onTable(b.crew)
     case 'quick':
       return onTable(b.crew).filter((c) => c.acts === 'quick')
     case 'slow':
@@ -246,6 +254,7 @@ export function pendingIn(b: Battle, phase: BattlePhase): Combatant[] {
 }
 
 export function nextPhase(phase: BattlePhase): BattlePhase {
+  if (phase === 'initiative') return 'reaction'
   return PHASES[(PHASES.indexOf(phase) + 1) % PHASES.length]!
 }
 
@@ -259,6 +268,7 @@ export type ScenarioPatch = Partial<
     | 'notableSight'
     | 'objective'
     | 'rivalAttack'
+    | 'rivalId'
     | 'questFinale'
     | 'panicMod'
     | 'edge'
@@ -330,6 +340,7 @@ export const END_LABELS: Readonly<Record<EndReason, string>> = {
 }
 
 const PHASE_NAMES: Readonly<Record<BattlePhase, string>> = {
+  initiative: 'Iniciativa',
   reaction: 'Reacción',
   quick: 'Acciones rápidas',
   enemy: 'Acciones del enemigo',
@@ -425,6 +436,11 @@ export function applyBattleAction(battle: Battle, action: BattleAction): ActionO
       if (b.enemies.length === 0) throw new BattleError('Genera primero la fuerza enemiga')
       b.stage = 'rounds'
       startRound(b, 1)
+      if (b.initiative?.seized) {
+        // Antes de la ronda 1, cada tripulante puede mover o disparar (p.112).
+        b.phase = 'initiative'
+        return { next: b, text: 'Empieza la batalla · Iniciativa' }
+      }
       return { next: b, text: 'Empieza la batalla · Ronda 1' }
     }
     case 'reaction': {
@@ -464,7 +480,9 @@ export function applyBattleAction(battle: Battle, action: BattleAction): ActionO
         // Quien quede sin dado actúa en la fase lenta (p.112: todos actúan).
         for (const c of unassigned(b.crew)) c.acts = 'slow'
       }
+      const from = b.phase
       b.phase = nextPhase(b.phase)
+      if (from === 'initiative') return { next: b, text: 'Ronda 1 · Reacción' }
       return { next: b, text: `Ronda ${b.round} · ${phaseName(b.phase)}`, minor: true }
     }
     case 'activate': {

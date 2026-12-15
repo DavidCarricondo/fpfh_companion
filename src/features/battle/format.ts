@@ -2,8 +2,9 @@
  * Formato de fichas del asistente de batalla: perfil de una figura, perfil de un arma, ficha de IA.
  */
 import { getTable } from '../../content'
-import { AI_NAMES, type AiCode, type Combatant } from '../../engine/battle'
-import type { Item } from '../../engine/campaign'
+import { AI_NAMES, type AiCode, type Battle, type Combatant } from '../../engine/battle'
+import type { CampaignSheet, Item, JobOffer } from '../../engine/campaign'
+import { battleStageText } from './hooks'
 import { normalizeItemName } from '../../engine/reference'
 
 export const STATUS_TEXT: Readonly<Record<Combatant['status'], string>> = {
@@ -49,4 +50,20 @@ export function profileLine(c: Combatant): string {
 /** Equipo de un tripulante que no son armas (las armas ya van en su perfil de batalla). */
 export function carriedItems(equipment: readonly Item[]): Item[] {
   return equipment.filter((i) => i.kind !== 'weapon' && i.kind !== 'ship-part')
+}
+
+/** Resultado de una batalla en pocas palabras (registro de batallas y Contactos). */
+export function resultText(b: Battle): string {
+  if (b.stage !== 'done' || !b.result) return battleStageText(b)
+  const won = b.kind === 'rival' || b.kind === 'invasion' ? '' : b.result.won ? 'Ganada' : 'No ganada'
+  return [won, b.result.heldTheField ? 'Held the Field' : 'sin mantener el campo'].filter(Boolean).join(' · ')
+}
+
+/** Trabajo de Patrón de una batalla: el cerrado en su turno o, si sigue en curso, el aceptado. */
+export function jobOfBattle(sheet: Pick<CampaignSheet, 'jobs'>, b: Battle): JobOffer | undefined {
+  if (b.kind !== 'patron') return undefined
+  return (
+    sheet.jobs.find((j) => (j.status === 'done' || j.status === 'failed') && j.resolvedTurn === b.turn) ??
+    (b.stage !== 'done' ? sheet.jobs.find((j) => j.status === 'accepted') : undefined)
+  )
 }

@@ -375,6 +375,9 @@ function itemName(s: Pick<CampaignSheet, 'stash' | 'crew'>, id: string): string 
 const worldName = (s: Pick<CampaignSheet, 'worlds'>, id: string) =>
   s.worlds.find((w) => w.id === id)?.name ?? 'mundo'
 
+/** Nombre del mundo, o «sin mundo» para un contacto sin mundo anotado. */
+const worldOrNone = (s: Pick<CampaignSheet, 'worlds'>, id: string) => (id ? worldName(s, id) : 'sin mundo')
+
 function describeCharPatch(before: Character, after: Character): string {
   const parts: string[] = []
   for (const st of STAT_IDS) {
@@ -461,7 +464,16 @@ export function describeOp(before: CampaignSheet, after: CampaignSheet, o: Sheet
       const name = itemName(after, o.itemId)
       if (o.patch.damaged !== undefined && Object.keys(o.patch).length === 1)
         return `${name}: ${o.patch.damaged ? 'dañado' : 'reparado'}`
-      return `Objeto editado: ${name}`
+      const b = locateItem(before, o.itemId)!
+      const was = b.list[b.index]!
+      const a = locateItem(after, o.itemId)!
+      const now = a.list[a.index]!
+      const parts: string[] = []
+      if (was.name !== now.name) parts.push(`nombre ${was.name} → ${now.name}`)
+      if (was.kind !== now.kind) parts.push(`tipo ${was.kind} → ${now.kind}`)
+      if (was.damaged !== now.damaged) parts.push(now.damaged ? 'dañado' : 'reparado')
+      if (was.uses !== now.uses) parts.push(`usos ${was.uses ?? '—'} → ${now.uses ?? '—'}`)
+      return `${was.name}: ${parts.join(', ') || 'sin cambios'}`
     }
     case 'removeItem':
       return `Objeto quitado: ${itemName(before, o.itemId)}`
@@ -492,7 +504,15 @@ export function describeOp(before: CampaignSheet, after: CampaignSheet, o: Sheet
         const prev = before.rivals.find((x) => x.id === o.id)!
         return `Rival ${r.name ? `${r.name}: ` : ''}${prev.enemyType} → ${r.enemyType}`
       }
-      return `Rival editado: ${r.name || r.enemyType}`
+      const prev = before.rivals.find((x) => x.id === o.id)!
+      const parts: string[] = []
+      if (prev.name !== r.name) parts.push(`nombre ${prev.name || '—'} → ${r.name || '—'}`)
+      if (prev.enemyType !== r.enemyType) parts.push(`tipo ${prev.enemyType} → ${r.enemyType}`)
+      if (prev.worldId !== r.worldId)
+        parts.push(`mundo ${worldOrNone(before, prev.worldId)} → ${worldOrNone(after, r.worldId)}`)
+      if (prev.tracked !== r.tracked) parts.push(r.tracked ? 'rastreado' : 'sin rastrear')
+      if ((prev.notes ?? '') !== (r.notes ?? '')) parts.push('notas')
+      return `Rival ${prev.name || prev.enemyType}: ${parts.join(', ') || 'sin cambios'}`
     }
     case 'removeRival': {
       const r = before.rivals.find((x) => x.id === o.id)!
@@ -508,7 +528,15 @@ export function describeOp(before: CampaignSheet, after: CampaignSheet, o: Sheet
         const prev = before.patrons.find((x) => x.id === o.id)!
         return `Patrón ${p.name ? `${p.name}: ` : ''}${prev.type} → ${p.type}`
       }
-      return `Patrón editado: ${p.name || p.type}`
+      const prev = before.patrons.find((x) => x.id === o.id)!
+      const parts: string[] = []
+      if ((prev.name ?? '') !== (p.name ?? '')) parts.push(`nombre ${prev.name || '—'} → ${p.name || '—'}`)
+      if (prev.type !== p.type) parts.push(`tipo ${prev.type} → ${p.type}`)
+      if (prev.worldId !== p.worldId)
+        parts.push(`mundo ${worldOrNone(before, prev.worldId)} → ${worldOrNone(after, p.worldId)}`)
+      if (prev.persistent !== p.persistent) parts.push(p.persistent ? 'Persistent' : 'deja de ser Persistent')
+      if ((prev.benefit ?? '') !== (p.benefit ?? '')) parts.push(`Benefit ${p.benefit || '—'}`)
+      return `Patrón ${prev.name || prev.type}: ${parts.join(', ') || 'sin cambios'}`
     }
     case 'removePatron': {
       const p = before.patrons.find((x) => x.id === o.id)!

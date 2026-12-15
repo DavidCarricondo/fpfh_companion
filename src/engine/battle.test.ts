@@ -86,6 +86,20 @@ describe('ronda de batalla', () => {
     expect(b).toMatchObject({ stage: 'rounds', round: 1, phase: 'reaction' })
   })
 
+  it('con la iniciativa tomada, la batalla abre con la fase de Iniciativa antes de la ronda 1', () => {
+    let b = run(battle(), { type: 'initiative', seized: true }, { type: 'startRounds' })
+    expect(b).toMatchObject({ stage: 'rounds', round: 1, phase: 'initiative' })
+    expect(actorsOf(b, 'initiative').map((c) => c.id)).toEqual(['ana', 'bo'])
+    b = run(b, { type: 'initiativeActed', id: 'ana', acted: true }, { type: 'nextPhase' })
+    expect(b).toMatchObject({ round: 1, phase: 'reaction', initiative: { seized: true, acted: ['ana'] } })
+    // La Iniciativa no vuelve en las rondas siguientes.
+    b = run(b, ...Array.from({ length: 5 }, () => ({ type: 'nextPhase' }) as const))
+    expect(b).toMatchObject({ round: 2, phase: 'reaction' })
+    expect(run(battle(), { type: 'initiative', seized: false }, { type: 'startRounds' }).phase).toBe(
+      'reaction',
+    )
+  })
+
   it('la Reacción clasifica en rápida o lenta comparando con Reactions (p.112)', () => {
     const b = run(
       battle(),

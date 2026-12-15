@@ -245,6 +245,7 @@ export const battleSchema = z.object({
   notableSight: z.string().optional(),
   objective: z.string().optional(),
   rivalAttack: z.string().optional(),
+  rivalId: z.string().optional(),
   questFinale: z.boolean(),
   enemy: enemyType.optional(),
   forcePlan: z.object({
@@ -259,7 +260,7 @@ export const battleSchema = z.object({
   edge: int.optional(),
   initiative: z.object({ seized: z.boolean(), acted: z.array(z.string()) }).optional(),
   round: int.min(0),
-  phase: z.enum(['reaction', 'quick', 'enemy', 'slow', 'end']),
+  phase: z.enum(['initiative', 'reaction', 'quick', 'enemy', 'slow', 'end']),
   casualtiesThisRound: int.min(0),
   extraMoraleDice: int.min(0),
   stubbornUsed: z.boolean(),
@@ -331,6 +332,7 @@ export const logEntrySchema = z.object({
   battlePatch: statePatch.optional(),
   minor: z.boolean().optional(),
   summary: z.boolean().optional(),
+  manual: z.boolean().optional(),
 })
 
 const campaignDataSchema = z.object({

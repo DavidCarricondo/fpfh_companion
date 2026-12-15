@@ -120,6 +120,87 @@ describe('asistente de batalla (v3)', () => {
     expect(checked['battle.setup.enemy-numbers']?.[0]).toBe(true)
   }, 20_000)
 
+  it('iniciativa tomada: fase de Iniciativa antes de la ronda 1, con registro de quién actuó', async () => {
+    const bid = st().startBattle({ campaignId: id, turn: 1, kind: 'opportunity' })
+    const act = (a: Parameters<ReturnType<typeof st>['battleAction']>[1]) => st().battleAction(bid, a)
+    const c0 = st().campaigns[id]!.crew[0]!
+    act({
+      type: 'setEnemies',
+      enemies: [
+        {
+          id: 'g1',
+          side: 'enemy',
+          name: 'Gangers 1',
+          profile: { speed: 4, combat: 0, toughness: 3, weapons: [] },
+          stuns: 0,
+          status: 'active',
+          activated: false,
+        },
+      ],
+    })
+    act({
+      type: 'setCrew',
+      crew: [
+        {
+          id: c0.id,
+          side: 'crew',
+          name: c0.name,
+          refId: c0.id,
+          profile: { reactions: 1, speed: 4, combat: 0, toughness: 3, weapons: [] },
+          stuns: 0,
+          status: 'active',
+          activated: false,
+        },
+      ],
+    })
+    act({ type: 'initiative', seized: true })
+    act({ type: 'startRounds' })
+
+    const { user } = open()
+    const box = within(await screen.findByRole('region', { name: 'Iniciativa' }))
+    expect(screen.getByText('Antes de la ronda 1')).toBeInTheDocument()
+    await user.click(box.getByRole('button', { name: c0.name }))
+    expect(st().battles[bid]!.initiative).toEqual({ seized: true, acted: [c0.id] })
+    await user.click(screen.getByRole('button', { name: 'Reacción →' }))
+    expect(st().battles[bid]).toMatchObject({ round: 1, phase: 'reaction' })
+    expect(await screen.findByText('Ronda 1')).toBeInTheDocument()
+  })
+
+  it('misión de Patrón con los términos del trabajo a la vista; misión de Rival con su Rival', async () => {
+    st().applySheet({
+      campaignId: id,
+      ops: [
+        {
+          op: 'addJob',
+          job: {
+            id: 'j',
+            patronType: 'Corporation',
+            worldId: '',
+            offeredTurn: 1,
+            dangerPay: 1,
+            status: 'accepted',
+            hazards: 'Dangerous Job',
+          },
+        },
+        {
+          op: 'addRival',
+          rival: { id: 'r', name: 'Los Grises', enemyType: 'Gangers', worldId: '', tracked: false },
+        },
+      ],
+    })
+    const bid = st().startBattle({ campaignId: id, turn: 1, kind: 'patron' })
+    const { user } = open()
+    const job = await screen.findByRole('region', { name: 'Trabajo de Patrón' })
+    expect(within(job).getByText('Hazards: Dangerous Job')).toBeInTheDocument()
+    expect(within(job).getByText('Increase enemy force numbers by +1.')).toBeInTheDocument()
+
+    await user.click(panel('1. Misión').getByRole('radio', { name: 'Rival' }))
+    expect(screen.queryByRole('region', { name: 'Trabajo de Patrón' })).not.toBeInTheDocument()
+    await user.selectOptions(screen.getByLabelText('Rival de la misión'), 'r')
+    expect(st().battles[bid]!.rivalId).toBe('r')
+    expect(screen.getByRole('button', { name: 'Gangers (Rival conocido)' })).toBeInTheDocument()
+  })
+
   it('ronda: Reacción, activación, baja con autor, moral, final y post-batalla planteada', async () => {
     const bid = st().startBattle({ campaignId: id, turn: 1, kind: 'opportunity' })
     const act = (a: Parameters<ReturnType<typeof st>['battleAction']>[1]) => st().battleAction(bid, a)

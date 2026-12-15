@@ -87,6 +87,37 @@ describe('logToMarkdown', () => {
     expect(md).not.toContain('Padre')
   })
 
+  it('las ediciones a mano de la Hoja salen en «Cambios en la hoja»; los efectos automáticos, no', () => {
+    const md = logToMarkdown(
+      campaign,
+      [
+        e({ phase: 'world', text: 'Exploration Table (D100=14): Nada' }),
+        e({ kind: 'state-change', manual: true, text: 'Rival Gangers: nombre — → Grises' }),
+        e({ kind: 'state-change', phase: 'post-battle', stepId: 'post.pay', text: 'Créditos: 3 → 7' }),
+        e({ kind: 'state-change', manual: true, undone: true, text: 'Deshecha' }),
+        e({ kind: 'note', text: 'Buena partida' }),
+      ],
+      exportedAt,
+    )
+    expect(md).toContain(
+      [
+        '### Mundo',
+        '',
+        '- Exploration Table (D100=14): Nada',
+        '',
+        '### Cambios en la hoja',
+        '',
+        '- Rival Gangers: nombre — → Grises',
+        '',
+        '### Otros',
+        '',
+        '- Buena partida',
+      ].join('\n'),
+    )
+    expect(md).not.toContain('Créditos: 3 → 7')
+    expect(md).not.toContain('Deshecha')
+  })
+
   it('diario vacío', () => {
     expect(logToMarkdown(campaign, [], exportedAt)).toContain('_El diario está vacío._')
   })

@@ -3,6 +3,7 @@
  */
 import * as Tabs from '@radix-ui/react-tabs'
 import { useState } from 'react'
+import { useAppStore } from '../../store/campaign'
 import type { Campaign } from '../../store/types'
 import { CrewTab } from './CrewTab'
 import { ExportSheetDialog } from './ExportSheetDialog'
@@ -24,10 +25,12 @@ const TABS = [
 export function SheetView({ campaign, initialTab }: { campaign: Campaign; initialTab?: string }) {
   const [tab, setTab] = useState<string>(() => (TABS.some((t) => t.id === initialTab) ? initialTab! : 'crew'))
   const applyRaw = useApplySheet(campaign.id)
+  // Ediciones a mano: en el diario salen como «Hoja» y entran en la exportación.
   const apply = (ops: Parameters<typeof applyRaw>[0]) => {
-    applyRaw(ops)
+    applyRaw(ops, { manual: true })
   }
   const props = { sheet: campaign, apply }
+  const battles = useAppStore((s) => s.battles)
   return (
     <div className="space-y-4">
       <Card title="Recursos" actions={<ExportSheetDialog campaign={campaign} />}>
@@ -80,7 +83,13 @@ export function SheetView({ campaign, initialTab }: { campaign: Campaign; initia
           <StashTab {...props} />
         </Tabs.Content>
         <Tabs.Content value="contacts">
-          <ContactsTab {...props} />
+          <ContactsTab
+            {...props}
+            campaignId={campaign.id}
+            battles={Object.values(battles)
+              .filter((b) => b.campaignId === campaign.id)
+              .sort((a, b) => b.turn - a.turn || (a.id < b.id ? 1 : -1))}
+          />
         </Tabs.Content>
         <Tabs.Content value="worlds">
           <WorldsTab {...props} />

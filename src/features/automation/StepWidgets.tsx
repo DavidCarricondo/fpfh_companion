@@ -1,11 +1,12 @@
 /**
  * Ayudas de algunos pasos de la Post-batalla (v2): experiencia y tienda de mejoras (F2.15),
- * compras y ventas (F2.16) y pago de un curso de Advanced Training.
+ * compras y ventas (F2.16), pago de un curso de Advanced Training y lo que se cobra de un
+ * trabajo de Patrón.
  */
 import { useState } from 'react'
 import { getTable } from '../../content'
 import { courseOps, courseOptions, upgradeOps, upgradeOptions } from '../../engine/advancement'
-import { allItems, isBot, rosterOf, type Character } from '../../engine/campaign'
+import { allItems, battleJob, isBot, jobHas, rosterOf, type Character } from '../../engine/campaign'
 import { battleXp, type XpInput } from '../../engine/checks'
 import { formatStat, STAT_LABELS, type SheetOp } from '../../engine/sheet'
 import type { StepDef } from '../../engine/types'
@@ -17,6 +18,8 @@ import { useApplySheet } from '../sheet/useApplySheet'
 import { summarize } from '../../engine/battleSummary'
 import { useTurnBattle } from '../battle/hooks'
 import { JobAcceptPanel, JobRollPanel, PatronStatusPanel } from './JobPanels'
+import { JobCard } from './JobTerms'
+import { termDetail } from './jobText'
 
 interface Props {
   campaign: Campaign
@@ -41,6 +44,8 @@ export function StepWidget(props: Props) {
       return <JobAcceptPanel {...props} />
     case 'post.patrons':
       return <PatronStatusPanel {...props} />
+    case 'post.pay':
+      return <PayPanel {...props} />
     default:
       return null
   }
@@ -455,5 +460,83 @@ function TrainingPanel({ campaign, turn, step }: Props) {
         </button>
       )}
     </section>
+  )
+}
+
+/** Benefits que se cobran al cobrar el trabajo, con su tabla si hay que tirar (pp.83-84). */
+const BENEFIT_TABLES: Readonly<Record<string, { tableId: string; label: string }>> = {
+  'fringe benefit': { tableId: 'loot', label: 'Loot' },
+  'company store': { tableId: 'trade', label: 'Trade' },
+}
+
+/**
+ * «4. Cobrar» de un trabajo de Patrón: los términos del trabajo a la vista, qué se cobra (Danger
+ * Pay, va en la tirada de Get Paid) y el Benefit, que solo se cobra con éxito (p.83).
+ */
+function PayPanel({ campaign, turn, step, flags }: Props) {
+  const apply = useApplySheet(campaign.id)
+  const setLastTable = useUiStore((s) => s.setLastTable)
+  const rumor = useStepCount(campaign, turn, step.id, 'Connections') > 0
+  const job = flags['patron-job'] ? battleJob(campaign, turn) : undefined
+  if (!job) return null
+  const ok = job.status === 'done' || (job.status === 'accepted' && !!flags['battle-won'])
+  const demanding = jobHas(job, 'Demanding')
+  const benefit = job.benefits
+  const key = benefit?.trim().toLowerCase() ?? ''
+  const table = BENEFIT_TABLES[key]
+  const detail = benefit ? termDetail('benefits', benefit) : undefined
+  return (
+    <div className="space-y-3">
+      <JobCard job={job} turn={turn} title="Trabajo que se cobra" />
+      <section className={box} aria-label="Qué se cobra del trabajo">
+        <h3 className="font-semibold text-emerald-200">
+          Qué se cobra ({ok ? 'trabajo cumplido' : 'trabajo no cumplido'})
+        </h3>
+        <ul className="list-disc space-y-1 pl-5 text-sm text-slate-300">
+          <li>
+            Danger Pay +{job.dangerPay}:{' '}
+            {demanding && !ok
+              ? 'no se cobra (Demanding: solo con éxito).'
+              : 'va sumado en la tirada de Get Paid de abajo.'}
+            {job.payRollTwice && ' Paga con 2 dados, el más alto (ya marcado en la tirada).'}
+          </li>
+          <li>
+            {!benefit
+              ? 'Sin Benefit.'
+              : !ok
+                ? `Benefit ${benefit}: no se cobra (solo si el trabajo sale bien).`
+                : `Benefit ${benefit}: ${detail ?? ''}`}
+          </li>
+        </ul>
+        {ok && key === 'connections' && (
+          <button
+            type="button"
+            className="btn-secondary text-sm"
+            disabled={rumor}
+            onClick={() =>
+              apply([{ op: 'adjustCounter', counter: 'rumors', amount: 1 }], {
+                phase: 'post-battle',
+                stepId: step.id,
+                text: 'Connections: +1 Rumor',
+              })
+            }
+          >
+            {rumor ? '✓ Rumor anotado' : 'Connections: +1 Rumor'}
+          </button>
+        )}
+        {ok && table && (
+          <button
+            type="button"
+            className="btn-secondary text-sm"
+            onClick={() => setLastTable(step.id, table.tableId)}
+          >
+            {benefit}: tirar en {table.label} ↓
+          </button>
+        )}
+        {ok && key === 'health insurance' && (
+          <p className="text-sm text-slate-400">Descuéntalo en Hoja → Tripulación (turnos de enfermería).</p>
+        )}
+      </section>
+    </div>
   )
 }

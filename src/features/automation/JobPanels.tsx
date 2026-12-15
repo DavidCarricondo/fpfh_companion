@@ -40,6 +40,7 @@ import { useAppStore } from '../../store/campaign'
 import type { Campaign } from '../../store/types'
 import { useUiStore } from '../../store/ui'
 import { useApplySheet } from '../sheet/useApplySheet'
+import { JobSummary } from './JobTerms'
 import { generableJobs, useActiveJob } from './useActiveJob'
 
 interface Props {
@@ -60,26 +61,6 @@ function useMarkStep(campaign: Campaign, turn: number, step: StepDef) {
   return () => {
     if (!checked) setStepSlot({ campaignId: campaign.id, turn, step, slot: 0, value: true })
   }
-}
-
-/** Resumen de una oferta: Danger Pay, plazo y Benefits, Hazards y Conditions. */
-export function JobSummary({ job, turn }: { job: JobOffer; turn: number }) {
-  const deadline = jobDeadline(job, turn)
-  return (
-    <div className="text-slate-300">
-      <div>
-        Danger Pay {dangerPayLabel(job)} ·{' '}
-        <span className={deadline.late ? 'text-amber-300' : ''}>{deadline.label}</span>
-      </div>
-      {JOB_CATEGORIES.map((c) =>
-        job[c] ? (
-          <div key={c}>
-            {CATEGORY_LABELS[c]}: {job[c]}
-          </div>
-        ) : null,
-      )}
-    </div>
-  )
 }
 
 // --- «Generar cada oferta de Patrón» (§5.2) ---------------------------------------------------
@@ -437,6 +418,9 @@ export function PatronStatusPanel({ campaign, turn, step, flags }: Props) {
     return (
       <section className={box} aria-label="Estado del Patrón">
         <h3 className="font-semibold text-emerald-200">Trabajo de {name}</h3>
+        <div className="text-sm">
+          <JobSummary job={job} turn={turn} details />
+        </div>
         <p className="text-sm text-slate-300">
           Cierra el trabajo con el resultado de la batalla ({won ? 'ganada' : 'no ganada'}). Se cuenta como
           intentado: el Danger Pay se cobra aunque falle, salvo Demanding (interpretación de la app).
@@ -462,6 +446,9 @@ export function PatronStatusPanel({ campaign, turn, step, flags }: Props) {
       <h3 className="font-semibold text-emerald-200">
         Trabajo de {name}: {JOB_STATUS_LABELS[job.status].toLowerCase()}
       </h3>
+      <div className="text-sm">
+        <JobSummary job={job} turn={turn} details />
+      </div>
       {status.kind === 'add-contact' && (
         <button
           type="button"

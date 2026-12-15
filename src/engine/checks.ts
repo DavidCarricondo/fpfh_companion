@@ -802,7 +802,8 @@ const rivalStatus: CheckDef = {
   formula:
     'Contra un Rival y con Held the Field: 1D6 (+1 rastreado, +1 Unique abatido) ≥ 4 lo elimina. Contra otros: con un 1 se vuelven Rivales',
   dice: () => D6,
-  threshold: (ctx) => (str(ctx, 'rival') ? '≥ 4' : '1 = nuevo Rival'),
+  threshold: (ctx) =>
+    str(ctx, 'rival') ? '≥ 4' : bool(ctx, 'hot-job') ? '1-2 = nuevo Rival' : '1 = nuevo Rival',
   options: [
     {
       id: 'rival',
@@ -815,6 +816,15 @@ const rivalStatus: CheckDef = {
       kind: 'toggle',
       label: 'Abatiste a un Unique Individual',
       default: (ctx) => !!ctx.flags?.['unique-killed'],
+    },
+    {
+      id: 'hot-job',
+      kind: 'toggle',
+      label: 'Hot Job: se vuelven Rivales con 1-2',
+      default: (ctx) => {
+        const job = paidJob(ctx)
+        return !!job && jobHas(job, 'Hot Job')
+      },
     },
   ],
   modifiers: (ctx) => {
@@ -841,7 +851,8 @@ const rivalStatus: CheckDef = {
             ...(r.tracked ? { ops: [{ op: 'updateRival', id: r.id, patch: { tracked: false } }] } : {}),
           }
     }
-    if (roll?.natural === 1)
+    // Hot Job (Hazards, p.84): «you will earn an enemy on 1-2 instead of the normal roll of a 1».
+    if (roll && roll.natural <= (bool(ctx, 'hot-job') ? 2 : 1))
       return {
         success: false,
         label: 'Se convierten en Rivales en este mundo',

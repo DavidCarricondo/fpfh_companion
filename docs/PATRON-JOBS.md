@@ -26,7 +26,7 @@ Fuera de alcance: modelar los efectos de cada Benefit, Hazard o Condition, salvo
 - **Modificadores:** +1 a Danger Pay con Corporation y +1 a Time Frame con Secretive Group (ambos con tope en 10+).
 - **Danger Pay** se suma a la paga normal. Salvo que se diga otra cosa, se cobra aunque la misión falle, pero solo si se intenta.
 - **Time Frame** es el número de turnos para terminar el trabajo. Si se acaba el tiempo sin hacerlo, cuenta como fracaso.
-- **Benefits** se cobran SOLO si la misión sale bien. Si ya has trabajado para ese Patrón, el Benefit (si lo había) es siempre el mismo.
+- **Benefits** se cobran SOLO si la misión sale bien. Si ya has trabajado para ese Patrón, el Benefit (si lo había) es siempre el mismo. Lectura confirmada por el usuario: el Benefit se fija con la **primera oferta** y se mantiene en las siguientes, se cumpla o no el trabajo.
 
 ### 3.2 Ofertas y contactos (respuestas del usuario, pp.77, 72 y 119)
 
@@ -116,7 +116,7 @@ Un panel de paso con la oferta que se está generando, que el jugador elige (por
    - «This or the next campaign turn.» → `T + 1`
    - «This or the following 2 campaign turns.» → `T + 2`
    - «Any time.» → sin `deadlineTurn`
-4. **Benefits, Hazards, Conditions:** para cada una, un D10 contra su umbral (§3.1), que la app calcula según `patronType`. Si se alcanza, se abre la subtabla y la fila se copia al campo. Si el contacto ya tiene `benefit`, se usa ese en vez de tirar.
+4. **Benefits, Hazards, Conditions:** para cada una, un D10 contra su umbral (§3.1), que la app calcula según `patronType`. Si se alcanza, se abre la subtabla y la fila se copia al campo. Si el contacto ya tiene `benefit`, se usa ese en vez de tirar; si aún no lo tenía, el Benefit tirado se guarda ya en el contacto (`fixBenefitOps`).
 
 ### 5.3 "Aceptar o rechazar el trabajo" (`world.jobs.accept`)
 
@@ -132,9 +132,11 @@ Un panel de paso con la oferta que se está generando, que el jugador elige (por
   - Danger Pay del trabajo de esta batalla, no del primero que encuentre. Con Demanding, solo si `done`.
   - Con `payRollTwice`, el dado pasa a «2D6, el más alto». Con final de Quest se mantienen los dos dados y el +1 de Quest.
   - Con `done` y Benefit, nota de que se cobra (el efecto se aplica a mano).
+  - Panel «Qué se cobra del trabajo» en «4. Cobrar», con la tarjeta del trabajo (todos los términos y su texto de la tabla): Danger Pay (o por qué no se cobra), y el Benefit si el trabajo salió bien. Connections: botón «+1 Rumor». Fringe Benefit y Company Store: abren la tabla Loot o Trade en el mismo paso (con «Tirar por mí»). Health Insurance: recordatorio.
+- **Resolve Rival Status** (`rival-status`): opción Hot Job (marcada si el trabajo la tiene) → nuevo Rival con 1-2 en vez de 1.
 - **«2. Patrones»** (`post.patrons`), un panel con el resultado:
   - `done` + Patrón nuevo + sin One-time Contract → se ofrece «Añadir a contactos en este mundo» (con `persistent` si el Benefit es Persistent, y `benefit` guardado).
-  - `done` + contacto → sigue; se guarda `benefit` si aún no lo tenía.
+  - Contacto → sigue; se guarda `benefit` si aún no lo tenía, se cumpla o no.
   - `failed` + Vengeful → «Se convierte en Rival» (`addRival` en el mundo actual, con tipo «Por determinar» y el nombre del Patrón en notas).
 - **Plazo vencido:** al empezar un turno nuevo, una oferta `accepted` u `offered` con `deadlineTurn < turno` pasa a `expired`, sin cobro. Si estaba aceptada, cuenta como fracaso: con Vengeful, el mismo «Se convierte en Rival».
 
@@ -147,7 +149,9 @@ Un panel de paso con la oferta que se está generando, que el jugador elige (por
 
 - Tarjeta «Mundo actual»: contactos locales (sin trabajo) y, aparte, **Ofertas de este turno**: Patrón (nuevo o contacto), Danger Pay («+3, paga con 2 dados»), plazo («Sin plazo» para Any time), Benefits, Hazards, Conditions y estado.
 - Avisos (F2.17): solo de trabajos `accepted` que vencen este turno.
-- Contactos: sin editor de trabajo. Las ofertas se editan en la tarjeta o en un apartado «Ofertas» de la misma pestaña.
+- Contactos: sin editor de trabajo. Las ofertas se editan en la tarjeta o en un apartado «Ofertas» de la misma pestaña. Cada Patrón muestra sus trabajos (turno, estado y términos con su texto); el historial de ofertas cerradas muestra todos los términos.
+- Batalla (preparación, rondas y cierre) y «2. Patrones»: tarjeta con los términos del trabajo de la batalla.
+- Contactos también muestra, en cada Rival, las batallas contra él (`Battle.rivalId`, elegido en la preparación de la misión de Rival) y una tarjeta «Misiones de oportunidad» con sus batallas.
 
 ## 6. Diario
 

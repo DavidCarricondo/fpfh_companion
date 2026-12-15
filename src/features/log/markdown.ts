@@ -2,8 +2,9 @@
  * Exportación del diario a Markdown (F1.20) con la plantilla de la spec §8.3.
  * Puro: recibe la fecha de exportación para que el resultado sea reproducible.
  *
- * Es una crónica: incluye tiradas, notas y batallas; omite pasos marcados, respuestas a las
- * preguntas de fase y entradas deshechas. Cada batalla (v3) sale como su línea resumen con las
+ * Es una crónica: incluye tiradas, notas, batallas y las ediciones a mano de la Hoja (en su
+ * apartado «Cambios en la hoja»); omite pasos marcados, respuestas a las preguntas de fase, los
+ * efectos automáticos en la hoja y las entradas deshechas. Cada batalla (v3) sale como su línea resumen con las
  * rondas debajo; las entradas menores (activaciones, dados de Reacción) no salen.
  */
 import type { StepPhase } from '../../engine/types'
@@ -23,12 +24,17 @@ const PHASE_ORDER: readonly StepPhase[] = [
   'end',
 ]
 const OTHER = 'Otros'
+const SHEET = 'Cambios en la hoja'
 
 function sectionOf(e: LogEntry): string {
+  if (e.manual) return SHEET
   return e.phase ? PHASE_LABELS[e.phase] : OTHER
 }
 
-const sectionOrder = [...new Set(PHASE_ORDER.map((p) => PHASE_LABELS[p])), OTHER]
+const sectionOrder = [...new Set(PHASE_ORDER.map((p) => PHASE_LABELS[p])), SHEET, OTHER]
+
+/** Entra en la crónica: tiradas, notas, batallas y ediciones a mano de la Hoja. */
+const inChronicle = (e: LogEntry) => CHRONICLE_KINDS.has(e.kind) || (e.kind === 'state-change' && !!e.manual)
 
 function quote(note: string, indent: string): string[] {
   return note.split(/\r?\n/).map((line, i) => `${indent}> ${i === 0 ? 'Nota: ' : ''}${line}`)
@@ -76,7 +82,7 @@ export function formatDate(d: Date): string {
 
 export function logToMarkdown(campaign: Campaign, log: readonly LogEntry[], exportedAt: Date): string {
   const entries = battleChronicle(
-    log.filter((e) => e.campaignId === campaign.id && !e.undone && CHRONICLE_KINDS.has(e.kind) && !e.minor),
+    log.filter((e) => e.campaignId === campaign.id && !e.undone && inChronicle(e) && !e.minor),
   )
   const kept = new Set(entries.map((e) => e.id))
   const children = new Map<string, LogEntry[]>()
