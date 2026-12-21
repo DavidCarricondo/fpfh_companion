@@ -14,8 +14,10 @@ import {
   stepsForPhases,
   suggestColumn,
 } from '../../engine/steps'
+import { formatDice, normalizeDice } from '../../engine/dice'
 import type { StepDef, StepPhase } from '../../engine/types'
 import { GlossaryText } from '../../components/GlossaryText'
+import { TextDice } from '../../components/TextDice'
 import { formatPages } from '../../components/format'
 import { TABLET_UP, useMediaQuery } from '../../components/useMediaQuery'
 import { useAppStore } from '../../store/campaign'
@@ -33,6 +35,18 @@ import { JOB_STEP } from '../../engine/effects'
 import { jobRollModifier } from '../../engine/jobs'
 import { StepItem } from './StepItem'
 import { useTurnFlags } from './useTurnFlags'
+
+/** Pasos cuyo texto nombra dados sin pedir que se tiren ahora. */
+const NO_DICE_STEPS: ReadonlySet<string> = new Set(['creation.prep.crew-size'])
+
+/** Dados de las tablas del paso: ya tienen su propio panel. */
+const tableDice = (step: StepDef): string[] =>
+  (step.tables ?? []).flatMap((id) => {
+    const dice = getTable(id)?.dice
+    if (!dice) return []
+    const { dice: count, sides, plus } = normalizeDice(dice)
+    return [formatDice({ dice: count, sides, plus })]
+  })
 
 interface Props {
   campaign: Campaign
@@ -91,6 +105,13 @@ export function ChecklistView({ campaign, turn, phases, extraFlags = [] }: Props
         <p className="text-slate-300">
           <GlossaryText text={active.body} />
         </p>
+        {!(active.check && campaign.settings.automation) && !NO_DICE_STEPS.has(active.id) && (
+          <TextDice
+            key={active.id}
+            text={active.body}
+            {...(active.check ? {} : { skip: tableDice(active) })}
+          />
+        )}
         {(active.tables?.length ?? 0) > 1 && (
           <div className="flex flex-wrap gap-1.5 pt-1">
             {active.tables!.map((id) => (

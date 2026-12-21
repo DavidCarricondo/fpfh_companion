@@ -94,6 +94,28 @@ describe('efectos al confirmar una tirada (v2)', () => {
     expect(st().campaigns[id]!.crew).toEqual([])
   })
 
+  it('World Traits escribe el rasgo en el mundo actual y ofrece los dados de su texto', async () => {
+    const world = { id: 'w', name: 'Nova', traits: [], licence: 'none' as const, invaded: false }
+    st().applySheet({ campaignId: id, ops: [{ op: 'addWorld', world, makeCurrent: true }] })
+    const user = userEvent.setup()
+    render(<TablePanel tableId="world-traits" context={ctx()} rng={() => 0.5} />)
+    await roll(user, '2') // Haze: 1D6+8"
+    await user.click(screen.getByRole('button', { name: 'Tirar por mí D6+8' }))
+    expect(screen.getByLabelText('Resultado de D6+8')).toHaveTextContent('4 + 8 = 12')
+    await user.click(screen.getByRole('button', { name: 'Confirmar' }))
+    expect(st().campaigns[id]!.worlds[0]!.traits).toEqual(['Haze'])
+  })
+
+  it('los dados que ya pide «Aplicar a la hoja» no se repiten bajo el texto', async () => {
+    st().applySheet({ campaignId: id, ops: [{ op: 'addCharacter', character: charBase('a', 'A') }] })
+    const user = userEvent.setup()
+    render(<TablePanel tableId="background" context={ctx()} />)
+    await roll(user, '1')
+    expect(screen.queryByRole('group', { name: 'Dados del texto' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('checkbox', { name: 'Aplicar a la hoja' }))
+    expect(screen.getByRole('group', { name: 'Dados del texto' })).toBeInTheDocument()
+  })
+
   it('desmarcar "Aplicar a la hoja" anota la tirada sin cambiar la hoja', async () => {
     const user = userEvent.setup()
     render(<TablePanel tableId="crew-type" context={ctx()} />)

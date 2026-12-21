@@ -76,6 +76,7 @@ export const effectDefSchema = z.discriminatedUnion('type', [
     crewType: z.enum(['human', 'primary-alien', 'bot', 'strange']),
   }),
   z.strictObject({ type: z.literal('origin'), field: z.enum(['background', 'motivation', 'class']) }),
+  z.strictObject({ type: z.literal('worldTrait') }),
   z.strictObject({ type: z.literal('ship') }),
 ])
 

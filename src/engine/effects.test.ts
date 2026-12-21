@@ -296,4 +296,20 @@ describe('efectos de tabla', () => {
     expect(kept.ops).toEqual([])
     expect(kept.notes[0]).toMatch(/contacto/)
   })
+  it('World Traits: el rasgo se anota en el mundo actual, sin repetir', () => {
+    expect(stepEffects('travel.arrival.traits', 'world-traits')).toEqual([{ type: 'worldTrait' }])
+    expect(stepEffects(undefined, 'world-traits')).toEqual([{ type: 'worldTrait' }])
+    const haze = row('Haze', [{ type: 'worldTrait' }])
+    const world = { id: 'w', name: 'Nova', traits: [], licence: 'none' as const, invaded: false }
+    const one = apply(haze, {}, sheet({ worlds: [world], currentWorldId: 'w' }))
+    expect(one.next.worlds[0]!.traits).toEqual(['Haze'])
+    expect(one.lines).toEqual(['Mundo Nova: rasgos: Haze'])
+    expect(plan(haze, {}, one.next).ops).toEqual([])
+    const two = apply(row('Fog', [{ type: 'worldTrait' }]), {}, one.next)
+    expect(two.next.worlds[0]!.traits).toEqual(['Haze', 'Fog'])
+    // Sin mundo anotado se crea uno.
+    const none = apply(haze, {}, sheet({ worlds: [] }))
+    expect(none.next.worlds).toMatchObject([{ name: 'Mundo inicial', traits: ['Haze'] }])
+    expect(none.next.currentWorldId).toBe(none.next.worlds[0]!.id)
+  })
 })

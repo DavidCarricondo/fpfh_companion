@@ -3,6 +3,7 @@
  * en la hoja. Con Insanity no hay.
  */
 import { useState } from 'react'
+import { TextDice } from '../../components/TextDice'
 import { STARS } from '../../engine/campaign'
 import { STAR_NAMES, type Battle } from '../../engine/battle'
 import type { Campaign } from '../../store/types'
@@ -52,6 +53,7 @@ export function StarsOfStory({ campaign, battle }: { campaign: Campaign; battle:
                 {STAR_NAMES[s]}
               </button>
               <p className="mt-0.5 text-xs text-slate-400">{STAR_TEXT[s]}</p>
+              <TextDice text={STAR_TEXT[s]} />
             </li>
           ))}
         </ul>

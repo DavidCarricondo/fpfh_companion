@@ -43,6 +43,18 @@ describe('operaciones de la hoja', () => {
     expect(roundTrip(r.next, [{ op: 'removeCharacter', id: 'a' }]).next.crew).toHaveLength(2)
   })
 
+  it('editar a mano los turnos de Sick Bay cambia el estado, salvo que se elija otro', () => {
+    const edit = (s: ReturnType<typeof sheet>, patch: object) =>
+      roundTrip(s, [{ op: 'updateCharacter', id: 'b', patch }])
+    const sick = edit(sheet(), { sickBayTurns: 2 })
+    expect(sick.next.crew[1]).toMatchObject({ sickBayTurns: 2, status: 'sick-bay' })
+    expect(edit(sick.next, { sickBayTurns: 1 }).next.crew[1]!.status).toBe('sick-bay')
+    const out = edit(sick.next, { sickBayTurns: 0 })
+    expect(out.next.crew[1]).toMatchObject({ sickBayTurns: 0, status: 'active' })
+    expect(out.lines).toEqual(['Simon: Sick Bay → En activo, Sick Bay 2 → 0'])
+    expect(edit(sick.next, { sickBayTurns: 0, status: 'suspended' }).next.crew[1]!.status).toBe('suspended')
+  })
+
   it('objetos: Stash ↔ tripulante, dañar, quitar', () => {
     const r = roundTrip(sheet(), [
       { op: 'addItem', item: item('n1', 'Hand Laser') },

@@ -4,6 +4,7 @@
  */
 import { useState } from 'react'
 import { Link } from 'react-router'
+import { TextDice } from '../../components/TextDice'
 import { getTable } from '../../content'
 import { END_LABELS, type Battle, type BattleResult } from '../../engine/battle'
 import {
@@ -215,6 +216,7 @@ export function Aftermath({
           {sight?.detail && (
             <li>
               Notable Sight ({sight.result}): {sight.detail}
+              <TextDice text={sight.detail} />
             </li>
           )}
         </ul>

@@ -3,8 +3,10 @@
  */
 import type { ReactNode } from 'react'
 import { formatBreakdown, type RollResolution } from '../../engine/lookup'
+import { findDice, type Rng } from '../../engine/dice'
 import type { TableDef, TableRow } from '../../engine/types'
 import { formatRange } from '../../components/format'
+import { TextDice } from '../../components/TextDice'
 import { nextLabel } from './nextLabel'
 
 export function RowFields({ table, row }: { table: TableDef; row: TableRow }) {
@@ -43,6 +45,19 @@ interface Props {
   extra?: ReactNode
   /** Falta algo para poder confirmar (p. ej. elegir tripulante). */
   confirmBlocked?: boolean
+  /** Dados que ya se piden en `extra`: no se repiten bajo el texto. */
+  effectDice?: readonly string[]
+  rng?: Rng
+}
+
+/** Texto con los dados que pide la fila: el suyo y los campos que añadan otros ("+1D6 credits"). */
+function diceText(row: TableRow): string {
+  let text = `${row.result} ${row.detail ?? ''}`
+  for (const v of Object.values(row.fields ?? {})) {
+    const seen = findDice(text)
+    if (findDice(String(v)).some((d) => !seen.includes(d))) text += ` ${v}`
+  }
+  return text
 }
 
 export function ResultCard({
@@ -56,6 +71,8 @@ export function ResultCard({
   onFollow,
   extra,
   confirmBlocked = false,
+  effectDice,
+  rng,
 }: Props) {
   const { row, range } = res.match
   const mustConfirm = canConfirm && !confirmed
@@ -75,6 +92,12 @@ export function ResultCard({
       )}
       {row.detail && <p className="text-slate-200">{row.detail}</p>}
       <RowFields table={table} row={row} />
+      <TextDice
+        key={`${table.id}:${res.match.rowIndex}`}
+        text={diceText(row)}
+        {...(effectDice ? { skip: effectDice } : {})}
+        {...(rng ? { rng } : {})}
+      />
       {(row.page !== undefined || row.errata) && (
         <p className="text-sm text-slate-400">
           {row.page !== undefined && <>Ver p. {row.page}. </>}
