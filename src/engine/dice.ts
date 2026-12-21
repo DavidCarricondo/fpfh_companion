@@ -146,3 +146,10 @@ export function rollFormula(formula: string | number, rng: Rng): DiceRoll {
 export function isDiceFormula(value: string | number): value is string {
   return typeof value === 'string' && NOTATION.test(value)
 }
+
+const IN_TEXT = /(?:^|[^\p{L}\d])(\d*D(?:100|\d{1,2})(?:[+-]\d+)?)(?![\p{L}\d])/gu
+
+/** Fórmulas de dados que aparecen en un texto del libro o de la guía, en orden y con repeticiones. */
+export function findDice(text: string): string[] {
+  return [...text.matchAll(IN_TEXT)].map((m) => m[1]!)
+}

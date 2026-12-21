@@ -3,6 +3,7 @@
  * Events, objetivo, Notable Sight y retirada del enemigo.
  */
 import { useState } from 'react'
+import { TextDice } from '../../components/TextDice'
 import type { Battle } from '../../engine/battle'
 import {
   bailCount,
@@ -149,7 +150,10 @@ function ReminderBox({ campaign, battle, reminder }: Props & { reminder: Reminde
       <p className="text-sm">{reminder.text}</p>
       {reminder.id === 'battle-event' &&
         (already ? (
-          <p className="text-sm text-emerald-300">✓ {battle.events.at(-1)}</p>
+          <>
+            <p className="text-sm text-emerald-300">✓ {battle.events.at(-1)}</p>
+            <TextDice text={battle.events.at(-1) ?? ''} />
+          </>
         ) : (
           <div className="rounded-lg border border-slate-800 p-3">
             <TablePanel

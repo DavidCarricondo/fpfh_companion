@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   DiceError,
   diceRange,
+  findDice,
   formatDice,
   isDiceFormula,
   isValidFace,
@@ -146,5 +147,15 @@ describe('tiradas', () => {
     expect(isDiceFormula('1D3+1')).toBe(true)
     expect(isDiceFormula('Military Rifle')).toBe(false)
     expect(isDiceFormula(3)).toBe(false)
+  })
+})
+
+describe('findDice', () => {
+  it('encuentra las fórmulas de un texto, en orden y con repeticiones', () => {
+    expect(findDice('add 1D6+2 plant features or 1D3 areas')).toEqual(['1D6+2', '1D3'])
+    expect(findDice('visibility is reduced to 1D6+8".')).toEqual(['1D6+8'])
+    expect(findDice('Roll 1D6-3 twice, then 1D6+Savvy; otro D6: 5-6')).toEqual(['1D6-3', '1D6', 'D6'])
+    expect(findDice('Tirar D100 en la tabla')).toEqual(['D100'])
+    expect(findDice('Add +1 to all rolls. 3D printer, ID6')).toEqual([])
   })
 })

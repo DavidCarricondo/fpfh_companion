@@ -64,6 +64,8 @@ export type EffectDef =
   | { type: 'profile'; crewType: CharacterType }
   /** Background / Motivation / Class = nombre de la fila. */
   | { type: 'origin'; field: 'background' | 'motivation' | 'class' }
+  /** Rasgo del mundo actual = nombre de la fila. Lo añade la tabla World Traits (`stepEffects`). */
+  | { type: 'worldTrait' }
   /** Nave nueva desde la Ship Table: tipo, Hull Points, deuda y rasgos de la fila. */
   | { type: 'ship' }
 
@@ -90,6 +92,7 @@ export const EFFECT_TYPES: readonly EffectType[] = [
   'addItem',
   'profile',
   'origin',
+  'worldTrait',
   'ship',
 ]
 
@@ -134,10 +137,12 @@ export const JOB_STEP = 'world.jobs.roll'
  * Efectos que añade el paso desde el que se tira (no la fila): en «Rivales iniciales», la
  * subtabla de enemigo da el tipo del Rival; en «Generar cada oferta de Patrón», cada tabla de
  * Patrón escribe en la oferta elegida. Fuera de esos pasos las mismas filas no tocan la hoja.
+ * World Traits anota siempre el rasgo en el mundo actual (p.72), se tire desde donde se tire.
  */
 export function stepEffects(stepId: string | undefined, tableId: string): EffectDef[] {
   if (stepId === 'creation.start.rivals' && ENEMY_SUBTABLES.has(tableId)) return [{ type: 'rivalType' }]
   if (stepId === JOB_STEP && tableId in JOB_TABLES) return [{ type: 'job', part: JOB_TABLES[tableId]! }]
+  if (tableId === 'world-traits') return [{ type: 'worldTrait' }]
   return []
 }
 
@@ -203,6 +208,7 @@ const LABELS: Record<EffectType, string> = {
   addItem: 'objeto',
   profile: 'perfil',
   origin: 'origen',
+  worldTrait: 'rasgo del mundo',
   ship: 'nave',
 }
 
@@ -494,6 +500,36 @@ export function planEffects(
       case 'origin':
         ops.push({ op: 'updateCharacter', id, patch: { [e.field]: row.result } })
         return
+      case 'worldTrait': {
+        const world = sheet.worlds.find((w) => w.id === sheet.currentWorldId)
+        if (!world) {
+          ops.push({
+            op: 'addWorld',
+            world: {
+              id: newId(),
+              name: 'Mundo inicial',
+              traits: [row.result],
+              licence: 'none',
+              invaded: false,
+            },
+            makeCurrent: true,
+          })
+          notes.push('No hay mundo actual: se anota uno. Cámbiale el nombre en Hoja → Mundos.')
+        } else if (world.traits.includes(row.result))
+          notes.push(`${world.name} ya tiene el rasgo ${row.result}.`)
+        else {
+          ops.push({
+            op: 'updateWorld',
+            id: world.id,
+            patch: { traits: [...world.traits, row.result] },
+          })
+          if (world.traits.length)
+            notes.push(
+              `${world.name} ya tenía rasgos: si acabáis de llegar a otro mundo, anótalo antes en «Mundo de destino».`,
+            )
+        }
+        return
+      }
       case 'ship': {
         const hull = parseStat(row.fields?.hull)
         const traits = row.fields?.traits ? [String(row.fields.traits)] : []

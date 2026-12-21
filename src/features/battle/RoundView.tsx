@@ -3,6 +3,7 @@
  * de dados, listas de activación por fase y marcadores por figura.
  */
 import { useState } from 'react'
+import { TextDice } from '../../components/TextDice'
 import {
   actorsOf,
   automaticEnd,
@@ -113,6 +114,7 @@ function RoundBar({ battle }: { battle: Battle }) {
           {startOfRoundReminders(battle).map((r) => (
             <li key={r.id}>
               ⚑ {r.text} <span className="text-slate-500">p.{r.page}</span>
+              <TextDice key={battle.round} text={r.text} />
             </li>
           ))}
         </ul>

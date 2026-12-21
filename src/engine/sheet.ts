@@ -166,6 +166,12 @@ export function locateItem(
 
 const nonNegative = (n: number) => Math.max(0, n)
 
+/** El estado sigue a los turnos de Sick Bay: con 0 se vuelve a estar en activo (p.76). */
+function syncSickBay(c: Draft<Character>): void {
+  if (c.sickBayTurns > 0 && c.status === 'active') c.status = 'sick-bay'
+  if (c.sickBayTurns === 0 && c.status === 'sick-bay') c.status = 'active'
+}
+
 /** Object.assign que borra las propiedades que llegan como undefined (campos opcionales). */
 function assign<T extends object>(target: T, patch: Partial<T>): void {
   for (const [k, v] of Object.entries(patch) as [keyof T, T[keyof T] | undefined][]) {
@@ -203,6 +209,8 @@ function applyOne(s: D, o: SheetOp): void {
       const { stats, ...rest } = o.patch
       assign(c, rest)
       if (stats) Object.assign(c.stats, stats)
+      // Un estado elegido a mano en la misma edición manda sobre los turnos.
+      if (rest.sickBayTurns !== undefined && rest.status === undefined) syncSickBay(c)
       return
     }
     case 'adjustCharacter': {
@@ -215,10 +223,7 @@ function applyOne(s: D, o: SheetOp): void {
       } else {
         const f = o.field as 'xp' | 'sickBayTurns' | 'upgradesBought'
         c[f] = nonNegative(c[f] + o.amount)
-        if (f === 'sickBayTurns') {
-          if (c.sickBayTurns > 0 && c.status === 'active') c.status = 'sick-bay'
-          if (c.sickBayTurns === 0 && c.status === 'sick-bay') c.status = 'active'
-        }
+        if (f === 'sickBayTurns') syncSickBay(c)
       }
       return
     }

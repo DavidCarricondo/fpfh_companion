@@ -4,6 +4,7 @@
  * tripulación → iniciativa. Cada tirada se hace con los paneles de siempre y queda en el diario.
  */
 import { useState } from 'react'
+import { TextDice } from '../../components/TextDice'
 import { getTable } from '../../content'
 import {
   MISSION_KINDS,
@@ -85,6 +86,12 @@ export function SetupView({ campaign, battle }: Props) {
             onPick={(r) => scenario({ deployment: r.row.result }, `Deployment Conditions: ${r.row.result}`)}
           />
           <Picked label="Notable Sights" tableId="notable-sights" value={battle.notableSight} />
+          {battle.notableSight && battle.notableSight !== 'Nothing special' && (
+            <div className="space-y-2">
+              <p className="text-sm text-slate-400">Se coloca a 2D6+2" del centro, en dirección aleatoria.</p>
+              <TextDice text="2D6+2" />
+            </div>
+          )}
           <RollSlot
             key={`sight:${battle.kind}`}
             done={!!battle.notableSight}
@@ -153,10 +160,13 @@ function Picked({ label, tableId, value }: { label: string; tableId: string; val
   if (!value) return null
   const row = getTable(tableId)?.rows.find((r) => r.result === value)
   return (
-    <p className="text-sm">
-      <span className="text-slate-400">{label}:</span> <strong>{value}</strong>
-      {row?.detail && <span className="text-slate-300"> — {row.detail}</span>}
-    </p>
+    <div className="space-y-2">
+      <p className="text-sm">
+        <span className="text-slate-400">{label}:</span> <strong>{value}</strong>
+        {row?.detail && <span className="text-slate-300"> — {row.detail}</span>}
+      </p>
+      {row?.detail && <TextDice key={value} text={row.detail} />}
+    </div>
   )
 }
 

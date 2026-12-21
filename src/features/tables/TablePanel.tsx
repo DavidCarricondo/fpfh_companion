@@ -391,6 +391,10 @@ function RollView({
                 onConfirm={confirm}
                 onFollow={(i) => onFollow(res, i, confirmed ? confirmedId : undefined)}
                 confirmBlocked={effectsBlocked}
+                {...(effPlan && row && effEnabled
+                  ? { effectDice: effectNeeds(effects, row).dice.map((d) => d.formula) }
+                  : {})}
+                rng={rng}
                 extra={
                   effPlan &&
                   campaign &&
